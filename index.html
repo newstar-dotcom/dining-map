@@ -840,7 +840,7 @@ map.zoomControl.setPosition('bottomleft');
 const labels=L.layerGroup().addTo(map),dongLbl=L.layerGroup(),guLbl=L.layerGroup(),stLbl=L.layerGroup();
 function drawBase(bm){
   if(MODE==='file'){
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
     return;
   }
   const th=document.documentElement.dataset.theme;const dk=th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);const PAL=dk?{'--land':'#1d2128','--dong':'#2b3039','--gu':'#4b5260','--water':'#2d4a63'}:{'--land':'#f4f2ed','--dong':'#e3ded4','--gu':'#bdb4a3','--water':'#a9d2ee'};const c=v=>PAL[v];
