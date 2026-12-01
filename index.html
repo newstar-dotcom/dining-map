@@ -859,7 +859,7 @@ function drawBase(bm){
 STATIONS.forEach(([n,la,lo])=>{L.circleMarker([la,lo],{radius:4,color:'#2b3a55',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(stLbl);L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="slbl" style="margin-left:7px;position:relative;top:-8px">'+n+'</span>',iconSize:[0,0]})}).addTo(stLbl)});
 map.on('zoomend',()=>{map.getZoom()>=14?map.addLayer(stLbl):map.removeLayer(stLbl)});map.addLayer(stLbl);
 const pins=L.layerGroup().addTo(map);let pinById={};
-function pinStyle(p,sel){const col=CUIS[p.cuisine]||'#666';const v=p.visits&&p.visits.length;return{radius:sel?11:(v?8:6),color:sel?'#03a94d':(v?'#1c2430':'#fff'),weight:sel?3:(v?2.5:1.5),fillColor:col,fillOpacity:p.status==='2023 리스트'?.55:.95}}
+function pinStyle(p,sel){const col=CUIS[p.cuisine]||'#666';const v=p.visits&&p.visits.length;return{radius:sel?11:(v?8:6),color:sel?'#03a94d':(v?'#1c2430':'#fff'),weight:sel?3:(v?2.5:1.5),fillColor:col,fillOpacity:p.status==='__none__'?.55:.95}}
 
 // ---------- filters ----------
 function chip(lbl,on,fn,dot){const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',on);b.innerHTML=(dot?'<i style="background:'+dot+'"></i>':'')+esc(lbl);b.onclick=()=>{fn();render()};return b}
@@ -867,7 +867,7 @@ function toggle(set,v){set.has(v)?set.delete(v):set.add(v)}
 function drawFilters(){
   const fr=$('#fRegion');fr.replaceChildren(chip('전체',st.region.size===0,()=>st.region.clear()),...REGIONS.filter(r=>all().some(p=>p.region===r)).map(r=>chip(r,st.region.has(r),()=>toggle(st.region,r))));
   const fc=$('#fCuisine');fc.replaceChildren(...Object.keys(CUIS).filter(k=>all().some(p=>p.cuisine===k)).map(k=>chip(k,st.cuisine.has(k),()=>toggle(st.cuisine,k),CUIS[k])));
-  $('#fCond').replaceChildren(chip('룸 있음',st.room,()=>st.room=!st.room),chip('기존 리스트 숨기기',st.hideOld,()=>st.hideOld=!st.hideOld));
+  $('#fCond').replaceChildren(chip('룸 있음',st.room,()=>st.room=!st.room));
   $('#fMood').replaceChildren(...MOODS.map(m=>chip(m,st.mood.has(m),()=>toggle(st.mood,m))));
 }
 function match(p){
@@ -875,14 +875,14 @@ function match(p){
   if(st.cuisine.size&&!st.cuisine.has(p.cuisine))return false;
   if(st.room&&p.room!=='O')return false;
   if(st.visited&&!(p.visits&&p.visits.length))return false;
-  if(st.hideOld&&p.status==='2023 리스트')return false;
+  if(st.hideOld&&p.status==='__none__')return false;
   if(st.mood.size&&![...st.mood].some(m=>(p.mood||[]).includes(m)))return false;
   if(st.q){const t=[p.name,p.cuisine,p.sub,p.desc,p.addr,p.area,p.region,p.kcat,(p.mood||[]).join(' '),p.price,p.note].join(' ').toLowerCase();if(!st.q.toLowerCase().split(/\s+/).every(w=>t.includes(w)))return false}
   return true;
 }
-function score(p){return (p.visits?p.visits.length*10:0)+(p.room==='O'?3:0)+(p.desc?2:0)+((p.mood||[]).length)+(p.status==='2023 리스트'?-6:0)+(p.added?4:0)}
+function score(p){return (p.visits?p.visits.length*10:0)+(p.room==='O'?3:0)+(p.desc?2:0)+((p.mood||[]).length)+(p.status==='__none__'?-6:0)+(p.added?4:0)}
 function sorted(arr){const a=arr.slice();if(st.sort==='name')a.sort((x,y)=>x.name.localeCompare(y.name,'ko'));else if(st.sort==='visit')a.sort((x,y)=>lastVisit(y).localeCompare(lastVisit(x))||score(y)-score(x));else a.sort((x,y)=>score(y)-score(x)||x.name.localeCompare(y.name,'ko'));return a}
-function tags(p){let h='';if(p.visits&&p.visits.length)h+='<span class="tag visit">방문 '+p.visits.length+'회</span>';if(p.room==='O')h+='<span class="tag room">룸</span>';else if(p.room==='일부')h+='<span class="tag room">파티션</span>';if(p.status==='2023 리스트')h+='<span class="tag old">기존 리스트</span>';if(p.added)h+='<span class="tag">팀 추가</span>';if(p.lat==null)h+='<span class="tag nopin">위치 미확인</span>';(p.mood||[]).slice(0,3).forEach(m=>h+='<span class="tag">'+esc(m)+'</span>');return h}
+function tags(p){let h='';if(p.visits&&p.visits.length)h+='<span class="tag visit">방문 '+p.visits.length+'회</span>';if(p.room==='O')h+='<span class="tag room">룸</span>';else if(p.room==='일부')h+='<span class="tag room">파티션</span>';if(p.status==='__none__')h+='<span class="tag old">기존 리스트</span>';if(p.added)h+='<span class="tag">팀 추가</span>';if(p.lat==null)h+='<span class="tag nopin">위치 미확인</span>';(p.mood||[]).slice(0,3).forEach(m=>h+='<span class="tag">'+esc(m)+'</span>');return h}
 function render(){
   drawFilters();
   const L1=sorted(all().filter(match));
