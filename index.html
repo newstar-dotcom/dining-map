@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEO 다이닝 맵</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+</style>
+<style>
+/* VOICE: 비서실의 업무 지도 — 차분하고 정확하게, 대표가 3초 안에 고를 수 있게
+   IDEA: 네이버지도 장소 검색 화면 — 왼쪽 목록, 오른쪽 지도, 핀을 누르면 상세
+   PICTURE: 지도 자체(여의도·마포 중심), 음식 종류별 색 핀
+   COLOUR and TYPE: 종이색 지도 바탕, 잉크 네이비, 포인트 그린(선택), Noto Sans KR
+   LAYOUT: 360px 목록 패널 + 지도. 모바일은 지도 위, 목록 아래 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#15181d);--panel:light-dark(#ffffff,#1b1f25);--line:light-dark(#e7e4de,#2c313a);
+ --ink:light-dark(#1c2430,#e8eaee);--sub:light-dark(#5e6673,#a3a9b3);--faint:light-dark(#8a909a,#7d838d);
+ --chip:light-dark(#f3f2ef,#252a32);--accent:light-dark(#03a94d,#2fcf74);--accent-ink:#fff;
+ --land:light-dark(#f4f2ed,#1d2128);--dong:light-dark(#e3ded4,#2b3039);--gu:light-dark(#bdb4a3,#4b5260);--water:light-dark(#a9d2ee,#2d4a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{height:60px;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap}
+.top .meta{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:380px minmax(0,1fr);height:calc(100% - 60px)}
+.panel{border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel);overflow:hidden}
+.filters{padding:14px 16px 8px;border-bottom:1px solid var(--line);overflow-y:auto;max-height:52%}
+.search{width:100%;height:44px;border:1.5px solid var(--accent);border-radius:8px;padding:0 14px;font-size:16px;background:var(--panel)}
+.grp{margin-top:12px}
+.grp b{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line)}
+.bar select{border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--panel);font-size:13px}
+.list{overflow-y:auto;flex:1}
+.card{padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:block}
+.card:hover{background:var(--chip)}
+.card.on{background:light-dark(#eef9f2,#1f2b24)}
+.card .nm{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .ct{font-size:13px;color:var(--sub);font-weight:400}
+.card .ds{font-size:13.5px;color:var(--sub);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .tg{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:12px;border-radius:4px;padding:1px 6px;background:var(--chip);color:var(--sub);white-space:nowrap}
+.tag.room{background:light-dark(#e6f4ec,#1f3328);color:light-dark(#0b7a3b,#7fe0a6)}
+.tag.visit{background:light-dark(#1c2430,#e8eaee);color:light-dark(#fff,#15181d)}
+.tag.old{background:light-dark(#fbefd9,#3a301d);color:light-dark(#8a5a00,#f0c674)}
+.tag.nopin{background:light-dark(#fde8e8,#3a2222);color:light-dark(#a33,#f2a0a0)}
+.empty{padding:40px 16px;text-align:center;color:var(--sub)}
+.mapwrap{position:relative}
+#map{position:absolute;inset:0;background:var(--land)}
+.jump{position:absolute;top:12px;left:12px;z-index:500;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.jump .btn{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.12);min-height:36px;padding:6px 12px;font-size:13px}
+.legend{position:absolute;right:12px;bottom:24px;z-index:500;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;display:grid;grid-template-columns:repeat(2,auto);gap:3px 12px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{width:9px;height:9px;border-radius:50%}
+.detail{position:absolute;top:12px;right:12px;bottom:12px;width:380px;max-width:calc(100% - 24px);z-index:600;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);overflow-y:auto;display:none}
+.detail.show{display:block}
+.detail .hd{padding:18px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.detail h2{font-size:21px;margin:0 36px 4px 0;line-height:1.3}
+.detail .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:var(--chip);cursor:pointer;font-size:18px}
+.detail .bd{padding:14px 18px 20px}
+.detail dl{display:grid;grid-template-columns:76px minmax(0,1fr);gap:7px 10px;margin:10px 0;font-size:14px}
+.detail dt{color:var(--sub)}
+.detail dd{margin:0;overflow-wrap:anywhere}
+.detail .lead{font-size:15px;margin:4px 0 8px}
+.detail h3{font-size:13px;color:var(--sub);font-weight:500;margin:16px 0 6px}
+.links{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.links a{flex:1;text-align:center;text-decoration:none;border-radius:8px;padding:10px;font-size:14px;font-weight:500;min-width:120px}
+.links .nv{background:#03c75a;color:#fff}.links .kk{background:#fee500;color:#191919}
+.vlist{margin:0;padding:0;list-style:none;font-size:14px}
+.vlist li{padding:5px 0;border-bottom:1px dashed var(--line);display:flex;gap:10px}
+.vlist li span:first-child{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+.note-form{display:flex;gap:6px;margin-top:8px}
+.note-form input{flex:1;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--panel);font-size:16px}
+.dlbl{font-size:11.5px;color:light-dark(#8d8577,#7e8794);white-space:nowrap;text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.glbl{font-size:14px;font-weight:700;color:light-dark(#7c7464,#8d96a3);white-space:nowrap;text-shadow:0 0 4px var(--land),0 0 4px var(--land)}
+.slbl{font-size:11.5px;font-weight:700;color:light-dark(#2b3a55,#c9d4e8);white-space:nowrap;text-shadow:0 0 3px var(--land),0 0 3px var(--land)}
+.rlbl{font-size:13px;font-style:italic;color:light-dark(#4a8fc0,#7fb4dc);white-space:nowrap;letter-spacing:.2em}
+.leaflet-container{font:inherit;background:var(--land)}
+.leaflet-tooltip.pt{font-size:12.5px;font-weight:500;padding:3px 7px;border-radius:6px}
+.modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal form{background:var(--panel);border-radius:12px;width:520px;max-width:100%;max-height:92vh;overflow-y:auto;padding:20px}
+.modal h2{margin:0 0 4px;font-size:19px}
+.modal .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.modal label{display:block;font-size:13px;color:var(--sub);margin-top:10px}
+.modal input,.modal select,.modal textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--panel);font-size:16px;margin-top:4px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pickhint{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:700;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:3000;display:none}
+@media(max-width:820px){
+ body{overflow:auto}
+ .top{height:auto;flex-wrap:wrap;padding:10px 14px;gap:6px 12px}.top .meta{width:100%;order:3;white-space:normal}
+ .app{display:flex;flex-direction:column;height:auto}
+ .mapwrap{height:52vh;order:1}.panel{order:2;border-right:0;overflow:visible}
+ .filters{max-height:none}.list{overflow:visible}
+ .detail{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:72vh;border-radius:14px 14px 0 0}
+ .legend{display:none}
+ .jump{flex-wrap:nowrap;overflow-x:auto;right:12px}.jump .btn{flex:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>CEO 다이닝 맵</h1>
+  <div class="meta" id="meta">지역·음식 종류·룸 여부로 찾는 식사 장소</div>
+  <div class="sp"></div>
+  <button class="btn pri" id="addBtn" type="button" hidden>+ 식당 추가</button>
+</div>
+<div class="app">
+  <aside class="panel">
+    <div class="filters">
+      <input class="search" id="q" type="search" placeholder="식당명, 메뉴, 동네 검색" aria-label="검색">
+      <div class="grp"><b>지역</b><div class="chips" id="fRegion"></div></div>
+      <div class="grp"><b>음식 종류</b><div class="chips" id="fCuisine"></div></div>
+      <div class="grp"><b>조건</b><div class="chips" id="fCond"></div></div>
+      <div class="grp"><b>분위기·용도</b><div class="chips" id="fMood"></div></div>
+    </div>
+    <div class="bar"><span id="count"></span>
+      <select id="sort" aria-label="정렬"><option value="rec">추천순</option><option value="name">이름순</option></select></div>
+    <div class="list" id="list"></div>
+  </aside>
+  <section class="mapwrap">
+    <div id="map" role="region" aria-label="식당 지도"></div>
+    <div class="jump" id="jump"></div>
+    <div class="legend" id="legend"></div>
+    <div class="pickhint" id="pickhint">지도에서 식당 위치를 클릭하세요</div>
+    <article class="detail" id="detail" aria-live="polite"></article>
+  </section>
+</div>
+<div class="modal" id="modal"><form id="addForm" autocomplete="off">
+  <h2>식당 추가</h2>
+  <div style="font-size:13px;color:var(--sub)">추가한 식당은 이 페이지를 보는 모든 분께 바로 보입니다.</div>
+  <label>식당 이름 *<input name="name" required maxlength="60"></label>
+  <div class="row"><label>지역<select name="region" id="aRegion"></select></label><label>음식 종류<select name="cuisine" id="aCuisine"></select></label></div>
+  <div class="row"><label>룸<select name="room"><option value="O">있음</option><option value="X">없음</option><option value="?" selected>미확인</option></select></label><label>가격대<input name="price" maxlength="40" placeholder="예: 1인 5~8만"></label></div>
+  <label>분위기·용도 (쉼표로 구분)<input name="mood" maxlength="80" placeholder="격식·접대, 프라이빗"></label>
+  <label>한 줄 설명<textarea name="desc" rows="2" maxlength="200"></textarea></label>
+  <label>주소<input name="addr" maxlength="120"></label>
+  <label>네이버 지도 링크<input name="naver" maxlength="200" placeholder="https://naver.me/..."></label>
+  <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="pickBtn">지도에서 위치 찍기</button><span id="pickTxt" style="font-size:13px;color:var(--sub)">위치 미지정</span></div>
+  <div class="acts"><button class="btn" type="button" id="cancelBtn">취소</button><button class="btn pri" type="submit">저장</button></div>
+</form></div>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>window.__MODE="file";window.__ASOF="2026-12-01";window.__PLACES=[{"name":"해봉정육 여의도점","region":"여의도","cuisine":"소고기","sub":"한우","room":"?","mood":["회식·단체","전망"],"price":"","desc":"콜키지 프리, 전망이 좋음","naver":"https://naver.me/xyTGNq47","status":"리서치","addr":"서울 영등포구 의사당대로 83 오투타워 3층 303~306호","tel":"02-785-9929","pid":"1178870549","kcat":"육류,고기","lat":37.523387,"lng":126.923484,"area":"동여의도·IFC","id":"k1178870549","visits":[],"src":""},{"name":"경천애인2237 여의도점","region":"여의도","cuisine":"소고기","sub":"한우","room":"?","mood":["격식·접대"],"price":"","desc":"접대 추천으로 분류","naver":"https://naver.me/FvEtoKHA","status":"리서치","addr":"서울 영등포구 국제금융로8길 31 SK증권빌딩 지하2층 B203호","tel":"02-6196-2237","pid":"1119649940","kcat":"육류,고기","lat":37.519813,"lng":126.928016,"area":"동여의도·IFC","id":"k1119649940","visits":[],"src":""},{"name":"호시우보 여의도TP타워점","region":"여의도","cuisine":"소고기","sub":"한우","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/xnh0uAkQ","status":"리서치","addr":"서울 영등포구 의사당대로 96 TP타워 2층 203~204호","tel":"02-6373-2203","pid":"734520863","kcat":"육류,고기","lat":37.521312,"lng":126.923109,"area":"동여의도·IFC","id":"k734520863","visits":[],"src":""},{"name":"서울로인 여의도점","region":"여의도","cuisine":"소고기","sub":"한우","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/xMjKZFaR","status":"리서치","addr":"서울 영등포구 여의나루로 50 지하1층","tel":"070-4337-6669","pid":"104844448","kcat":"한식","lat":37.521838,"lng":126.925609,"area":"동여의도·IFC","id":"k104844448","visits":[],"src":""},{"name":"대송참숯","region":"여의도","cuisine":"소고기","sub":"숯불구이","room":"?","mood":["회식·단체"],"price":"","desc":"회식 추천으로 분류","naver":"https://naver.me/x3jFejw4","status":"리서치","addr":"서울 영등포구 국제금융로6길 26 한국노총회관 2층","tel":"02-6277-2800","pid":"20125157","kcat":"육류,고기","lat":37.521937,"lng":126.926953,"area":"동여의도·IFC","id":"k20125157","visits":[],"src":""},{"name":"여운관","region":"여의도","cuisine":"소고기","sub":"한우","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/5N156HyG","status":"리서치","addr":"서울 영등포구 국제금융로8길 2 농협재단빌딩 지하1층","tel":"02-782-7747","pid":"209854309","kcat":"한정식","lat":37.521988,"lng":126.930109,"area":"동여의도·IFC","id":"k209854309","visits":[],"src":""},{"name":"우상화로구이 여의도점","region":"여의도","cuisine":"소고기","sub":"화로구이","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/xNLZ5Ky0","status":"리서치","addr":"서울 영등포구 국제금융로2길 32 여의도파이낸스타워 3층 305호","tel":"0503-7153-0044","pid":"91670460","kcat":"육류,고기","lat":37.523813,"lng":126.924172,"area":"동여의도·IFC","id":"k91670460","visits":[],"src":""},{"name":"구아이","region":"여의도","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/5OQyT8hI","status":"리서치","addr":"서울 영등포구 여의대방로 383 경도빌딩 2층","tel":"02-761-7996","pid":"27548972","kcat":"육류,고기","lat":37.519387,"lng":126.931453,"area":"동여의도·IFC","id":"k27548972","visits":[],"src":""},{"name":"한우일번지X규이치","region":"여의도","cuisine":"소고기","sub":"한우","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/GQSqVKUu","status":"리서치","addr":"서울 영등포구 여의대방로 379","tel":"","pid":"869690211","kcat":"육류,고기","lat":37.519188,"lng":126.930859,"area":"동여의도·IFC","id":"k869690211","visits":[],"src":""},{"name":"온화정","region":"여의도","cuisine":"소고기","sub":"한우","room":"O","mood":["격식·접대"],"price":"","desc":"점심 버섯전골 정식","naver":"https://naver.me/5IS9Ijle","status":"리서치","addr":"서울 영등포구 국제금융로6길 30 백상빌딩 1층 117~119호","tel":"","pid":"1746949960","kcat":"갈비","lat":37.521788,"lng":126.926547,"area":"동여의도·IFC","id":"k1746949960","visits":[],"src":""},{"name":"로스옥 여의도점","region":"여의도","cuisine":"소고기","sub":"로스구이","room":"?","mood":[],"price":"","desc":"로스구이와 위스키를 함께 즐기는 곳","naver":"https://naver.me/FAPBaqQc","status":"리서치","addr":"서울 영등포구 국제금융로2길 24 BNK금융타워 지하1층","tel":"02-2088-3041","pid":"1622283003","kcat":"육류,고기","lat":37.524263,"lng":126.924891,"area":"동여의도·IFC","id":"k1622283003","visits":[],"src":""},{"name":"녹지 여의도점","region":"여의도","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FxFtMdNX","status":"리서치","addr":"서울 영등포구 국제금융로 86 롯데캐슬아이비 지하1층 B102호","tel":"010-9100-9244","pid":"154746319","kcat":"육류,고기","lat":37.520188,"lng":126.931734,"area":"동여의도·IFC","id":"k154746319","visits":[],"src":""},{"name":"육랩 여의도점","region":"여의도","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/xWTqryzw","status":"리서치","addr":"서울 영등포구 여의나루로 42 여의도종합상가 2층 238~239호","tel":"02-780-3145","pid":"1310992699","kcat":"육류,고기","lat":37.521462,"lng":126.925078,"area":"동여의도·IFC","id":"k1310992699","visits":[],"src":""},{"name":"푸에르코 여의도","region":"여의도","cuisine":"돼지고기","sub":"이베리코·소고기","room":"O","mood":["격식·접대"],"price":"","desc":"이베리코 전문, 접대 추천으로 분류","naver":"https://naver.me/FN7XdkXe","status":"리서치","addr":"서울 영등포구 국제금융로2길 32 4층 402호","tel":"02-6224-8292","pid":"2145320051","kcat":"육류,고기","lat":37.523813,"lng":126.924172,"area":"동여의도·IFC","id":"k2145320051","visits":[],"src":""},{"name":"잠수교집 여의도점","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/55rmOijn","status":"리서치","addr":"서울 영등포구 여의나루로 117 지하 1층 6호","tel":"0507-1359-0434","pid":"77876642","kcat":"육류,고기","lat":37.526237,"lng":126.931078,"area":"동여의도·IFC","id":"k77876642","visits":[],"src":""},{"name":"여의화로 본점","region":"여의도","cuisine":"돼지고기","sub":"가브리살","room":"?","mood":[],"price":"","desc":"최고급 가브리살, 연예인 맛집","naver":"https://naver.me/x0UPrNcB","status":"리서치","addr":"서울 영등포구 국제금융로8길 19 중앙빌딩 지하1층 117-1호","tel":"010-9229-9993","pid":"2070048897","kcat":"육류,고기","lat":37.520813,"lng":126.929297,"area":"동여의도·IFC","id":"k2070048897","visits":[],"src":""},{"name":"최선도 여의도본점","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/GTn3LjSq","status":"리서치","addr":"서울 영등포구 국제금융로 39 브라이튼 여의도 상가동 103동 1층 118호","tel":"070-8656-0449","pid":"908144324","kcat":"육류,고기","lat":37.522813,"lng":126.931016,"area":"동여의도·IFC","id":"k908144324","visits":[],"src":""},{"name":"방돈식당","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/Gn0ybpTN","status":"리서치","addr":"서울 영등포구 국제금융로8길 2 농협재단빌딩 지하1층 B104호","tel":"02-6949-5039","pid":"2035530279","kcat":"삼겹살","lat":37.521988,"lng":126.930109,"area":"동여의도·IFC","id":"k2035530279","visits":[],"src":""},{"name":"돈블랑 여의도점","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":["회식·단체"],"price":"","desc":"회식 추천으로 분류","naver":"https://naver.me/GrmaV40g","status":"리서치","addr":"서울 영등포구 여의대방로67길 11 잡지회관 2층","tel":"02-784-9293","pid":"1809427699","kcat":"육류,고기","lat":37.519787,"lng":126.930297,"area":"동여의도·IFC","id":"k1809427699","visits":[],"src":""},{"name":"삼육공여의도 케이타워점","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/54L8wSvT","status":"리서치","addr":"서울 영등포구 국제금융로8길 31 SK증권빌딩 지하2층","tel":"","pid":"1367016499","kcat":"육류,고기","lat":37.519813,"lng":126.928016,"area":"동여의도·IFC","id":"k1367016499","visits":[],"src":""},{"name":"고반식당블랙 여의도본점","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/Fmf6FHKm","status":"리서치","area":"여의도","id":"n134729f2","visits":[],"src":""},{"name":"신도세기 여의도점","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":["캐주얼"],"price":"","desc":"","naver":"https://naver.me/GALRK0Ss","status":"리서치","addr":"서울 영등포구 국제금융로2길 24 BNK금융타워 2층","tel":"02-780-8983","pid":"644531513","kcat":"육류,고기","lat":37.524263,"lng":126.924891,"area":"동여의도·IFC","id":"k644531513","visits":[],"src":""},{"name":"서글렁탕","region":"여의도","cuisine":"돼지고기","sub":"냉동삼겹살","room":"?","mood":["캐주얼"],"price":"","desc":"오랜 역사의 여의도 냉동삼겹살집","naver":"https://naver.me/5vcHVNIC","status":"리서치","addr":"서울 영등포구 여의대방로 394 우정빌딩 1층","tel":"02-780-8858","pid":"10504261","kcat":"삼겹살","lat":37.519338,"lng":126.932797,"area":"동여의도·IFC","id":"k10504261","visits":[],"src":""},{"name":"여의도미나리삼겹 본점","region":"여의도","cuisine":"돼지고기","sub":"삼겹살","room":"?","mood":["캐주얼"],"price":"","desc":"","naver":"https://naver.me/FW6hF5xJ","status":"리서치","addr":"서울 영등포구 여의대방로67길 9 두일빌딩 1층 101호","tel":"02-786-7333","pid":"1902767746","kcat":"삼겹살","lat":37.519563,"lng":126.930516,"area":"동여의도·IFC","id":"k1902767746","visits":[],"src":""},{"name":"장미의집","region":"여의도","cuisine":"돼지고기","sub":"","room":"?","mood":["캐주얼"],"price":"","desc":"","naver":"https://naver.me/GvcY0NPa","status":"리서치","addr":"서울 영등포구 국제금융로7길 32 장미상가 2층 201호","tel":"02-782-2500","pid":"11165764","kcat":"삼겹살","lat":37.523438,"lng":126.934266,"area":"동여의도·IFC","id":"k11165764","visits":[],"src":""},{"name":"야키토리묵 여의도","region":"여의도","cuisine":"이자카야·주점","sub":"야키토리","room":"X","mood":["바·카운터","모던·세련"],"price":"","desc":"미쉐린 선정 야키토리, 테이블+바. 18:30 이후 예약 불가","naver":"https://naver.me/GRufzcZj","status":"리서치","addr":"서울 영등포구 여의대로 70 원센티널 지하1층 101호","tel":"02-6990-0733","pid":"1467214793","kcat":"일본식주점","lat":37.524762,"lng":126.924234,"area":"동여의도·IFC","id":"k1467214793","visits":[],"src":""},{"name":"구선 여의도점","region":"여의도","cuisine":"이자카야·주점","sub":"일식주점","room":"X","mood":["모던·세련"],"price":"","desc":"트렌디한 일식 주점, 테이블+바","naver":"https://naver.me/FZ2whUII","status":"리서치","addr":"서울 영등포구 의사당대로1길 34 인영빌딩 지하1층 106호","tel":"0503-7150-8582","pid":"1596538771","kcat":"일본식주점","lat":37.520088,"lng":126.930766,"area":"동여의도·IFC","id":"k1596538771","visits":[],"src":""},{"name":"아크 여의도점","region":"여의도","cuisine":"일식·스시","sub":"일식 다이닝","room":"O","mood":["모던·세련","프라이빗"],"price":"","desc":"고급스러운 인테리어의 일식 다이닝, 프라이빗 룸+테이블","naver":"https://naver.me/x1Vvp8s6","status":"리서치","addr":"서울 영등포구 국회대로72길 11 2층","tel":"","pid":"1630624793","kcat":"일본식주점","lat":37.529912,"lng":126.920859,"area":"서여의도·국회","id":"k1630624793","visits":[],"src":""},{"name":"스시유","region":"여의도","cuisine":"일식·스시","sub":"스시·사시미 코스","room":"O","mood":["프라이빗","격식·접대"],"price":"런치 6.8만 · 디너 10.8~18.8만","desc":"전 좌석 프라이빗 룸, 바 형식 없음 — 접대에 적합","naver":"https://naver.me/513NydJc","status":"리서치","addr":"서울 영등포구 국제금융로 39 2층 203호","tel":"","pid":"535836494","kcat":"초밥,롤","lat":37.522813,"lng":126.931016,"area":"동여의도·IFC","id":"k535836494","visits":[],"src":""},{"name":"진가와","region":"여의도","cuisine":"일식·스시","sub":"소바·일식 정식","room":"?","mood":["캐주얼"],"price":"5.8 / 7.8 / 9.8만","desc":"캐주얼한 일식 정식","naver":"https://naver.me/GeURDqto","status":"리서치","addr":"서울 영등포구 국제금융로2길 17 시티플라자 3층","tel":"02-782-9072","pid":"371810654","kcat":"일식집","lat":37.524062,"lng":126.926016,"area":"동여의도·IFC","id":"k371810654","visits":[],"src":""},{"name":"갓포아키 여의도","region":"여의도","cuisine":"이자카야·주점","sub":"갓포","room":"?","mood":[],"price":"","desc":"실패 없는 이자카야","naver":"https://naver.me/GeW5YMGp","status":"리서치","addr":"서울 영등포구 의사당대로 16 글래드호텔 14층","tel":"02-786-8661","pid":"510671148","kcat":"일식","lat":37.527438,"lng":126.917328,"area":"서여의도·국회","id":"k510671148","visits":[],"src":""},{"name":"갓포 모로미","region":"여의도","cuisine":"이자카야·주점","sub":"갓포","room":"?","mood":[],"price":"","desc":"계절 모둠 사시미, 1++ 한우등심 스키야키","naver":"https://naver.me/FJOEgGDr","status":"리서치","addr":"서울 영등포구 여의대방로65길 23 지하1층","tel":"02-783-3738","pid":"1104848414","kcat":"일식","lat":37.520238,"lng":126.928828,"area":"동여의도·IFC","id":"k1104848414","visits":[],"src":""},{"name":"요정 여의도","region":"여의도","cuisine":"이자카야·주점","sub":"주점","room":"X","mood":["바·카운터"],"price":"","desc":"바테이블, 주류 바틀 주문 필수","naver":"https://naver.me/xydjTmaZ","status":"리서치","addr":"서울 영등포구 여의대로 70 지하 1층 104호","tel":"0502-5553-6857","pid":"1132981284","kcat":"한식","lat":37.524762,"lng":126.924234,"area":"동여의도·IFC","id":"k1132981284","visits":[],"src":""},{"name":"조도","region":"여의도","cuisine":"이자카야·주점","sub":"이자카야","room":"?","mood":[],"price":"","desc":"여의도 이자카야","naver":"https://naver.me/G9r5vevw","status":"리서치","addr":"서울 영등포구 의사당대로1길 11 메종리브르오피스텔 지하1층 101~103호","tel":"070-7713-9942","pid":"35978359","kcat":"일본식주점","lat":37.519213,"lng":126.928578,"area":"동여의도·IFC","id":"k35978359","visits":[],"src":""},{"name":"권수산","region":"여의도","cuisine":"해산물·횟집","sub":"횟집","room":"O","mood":["캐주얼","시끌벅적"],"price":"단품 5만 미만 ~ VIP 23.9만","desc":"홀이 넓고 별도 룸. 편하지만 다소 시끄러움","naver":"https://naver.me/xHgIywFK","status":"리서치","addr":"서울 영등포구 의사당대로1길 34 지하1층","tel":"02-780-3984","pid":"19410184","kcat":"회","lat":37.520088,"lng":126.930766,"area":"동여의도·IFC","id":"k19410184","visits":[],"src":""},{"name":"노조미","region":"여의도","cuisine":"일식·스시","sub":"사시미·코스","room":"O","mood":["격식·접대","회식·단체"],"price":"코스 4.8만~ · 사시미 13만","desc":"국회인들의 비즈니스 미팅 식당. 룸+파티션","naver":"https://naver.me/5wWeiTXL","status":"리서치","addr":"서울 영등포구 은행로 3 익스콘벤처타워 지하1층 B113호","tel":"02-761-7614","pid":"12678732","kcat":"일식","lat":37.527513,"lng":126.919609,"area":"서여의도·국회","id":"k12678732","visits":[],"src":""},{"name":"장어인","region":"여의도","cuisine":"장어·보양","sub":"장어구이","room":"O","mood":["프라이빗"],"price":"","desc":"여의도 룸 장어구이집","naver":"https://naver.me/5dhjqvM4","status":"리서치","addr":"서울 영등포구 의사당대로 97","tel":"02-2135-6292","pid":"2041785462","kcat":"한식","lat":37.522513,"lng":126.924484,"area":"동여의도·IFC","id":"k2041785462","visits":[],"src":""},{"name":"신홍러우 여의도점","region":"여의도","cuisine":"중식","sub":"중화요리 다이닝","room":"O","mood":["격식·접대","모던·세련"],"price":"","desc":"호텔 출신 셰프의 중화요리 다이닝","naver":"https://naver.me/FbVJPSon","status":"리서치","addr":"서울 영등포구 국제금융로 39 브라이튼 여의도 지하1층 102호","tel":"010-4351-5310","pid":"1038113429","kcat":"중국요리","lat":37.522813,"lng":126.931016,"area":"동여의도·IFC","id":"k1038113429","visits":[],"src":""},{"name":"신승반점 여의도점","region":"여의도","cuisine":"중식","sub":"","room":"O","mood":["캐주얼"],"price":"","desc":"수요미식회·블루리본, 시그니처 유니짜장. 룸 6인부터","naver":"https://naver.me/x67yKPfO","status":"리서치","addr":"서울 영등포구 국제금융로2길 32 여의도파이낸스타워 3층","tel":"02-782-1888","pid":"1705785545","kcat":"중식","lat":37.523813,"lng":126.924172,"area":"동여의도·IFC","id":"k1705785545","visits":[],"src":""},{"name":"홍보석","region":"여의도","cuisine":"중식","sub":"","room":"O","mood":[],"price":"","desc":"여의도 직장인 맛집, 시그니처 삼선짬뽕","naver":"https://naver.me/GkR3yXIH","status":"리서치","addr":"서울 영등포구 의사당대로 108 아일렉스상가 5층 504호","tel":"02-783-6622","pid":"10970108","kcat":"중국요리","lat":37.520488,"lng":126.923984,"area":"동여의도·IFC","id":"k10970108","visits":[],"src":""},{"name":"한식다이닝 이음","region":"여의도","cuisine":"한식·한정식","sub":"한식 코스","room":"?","mood":["모던·세련"],"price":"1인 4.9~12.5만","desc":"한식 다이닝 코스","naver":"https://naver.me/58jvx5Ox","status":"리서치","addr":"서울 영등포구 국제금융로 39 브라이튼여의도 201~202호","tel":"010-2865-7733","pid":"2029596147","kcat":"한식","lat":37.522813,"lng":126.931016,"area":"동여의도·IFC","id":"k2029596147","visits":[],"src":""},{"name":"진진수라","region":"여의도","cuisine":"한식·한정식","sub":"한상차림","room":"O","mood":["프라이빗","격식·접대"],"price":"1인 5.0~7.2만","desc":"독립 룸으로 대화 집중도 높음, 상견례·비즈니스 이용 실적. 캐주얼 자리 1순위로 추천","naver":"https://naver.me/Ghbugd5Q","status":"리서치","addr":"서울 영등포구 국제금융로2길 24 BNK금융타워 지하1층 4호","tel":"02-784-1020","pid":"2028507412","kcat":"한정식","lat":37.524263,"lng":126.924891,"area":"동여의도·IFC","id":"k2028507412","visits":[],"src":""},{"name":"수티문","region":"여의도","cuisine":"한식·한정식","sub":"파인다이닝 한식","room":"?","mood":["모던·세련","격식·접대"],"price":"1인 5.9~32.9만","desc":"퍼포먼스형 파인다이닝 — 예우·이벤트성 자리에 적합","naver":"https://naver.me/xa5RnXk4","status":"리서치","addr":"서울 영등포구 국제금융로8길 27-8 NH농협캐피탈빌딩 지하1층","tel":"070-4044-7323","pid":"1364719063","kcat":"한식","lat":37.519437,"lng":126.928391,"area":"동여의도·IFC","id":"k1364719063","visits":[],"src":""},{"name":"삼씨오화 여의도점","region":"여의도","cuisine":"한식·한정식","sub":"한식주점","room":"O","mood":["회식·단체"],"price":"","desc":"목살구이·홍어삼합·문어삼합","naver":"https://naver.me/FhULE9GM","status":"리서치","addr":"서울 영등포구 의사당대로 83","tel":"02-786-3335","pid":"889186893","kcat":"호프,요리주점","lat":37.523387,"lng":126.923484,"area":"동여의도·IFC","id":"k889186893","visits":[],"src":""},{"name":"고방채 동여의도본점","region":"여의도","cuisine":"한식·한정식","sub":"퓨전한식","room":"O","mood":["시끌벅적"],"price":"","desc":"모둠숙회, 민물장어구이, 모둠수육전골","naver":"https://naver.me/GwpMkDR8","status":"리서치","addr":"서울 영등포구 여의대방로65길 20 호성빌딩 1층","tel":"02-780-9282","pid":"1732212585","kcat":"한식","lat":37.520263,"lng":126.929453,"area":"동여의도·IFC","id":"k1732212585","visits":[],"src":""},{"name":"단아","region":"여의도","cuisine":"한식·한정식","sub":"장어솥밥·한상차림","room":"O","mood":["격식·접대"],"price":"","desc":"","naver":"https://naver.me/GQ1lmjUy","status":"리서치","addr":"서울 영등포구 여의대방로67길 21 정곡빌딩 지하1층","tel":"02-780-8712","pid":"107414263","kcat":"한식","lat":37.520562,"lng":126.929516,"area":"동여의도·IFC","id":"k107414263","visits":[],"src":""},{"name":"콘래드 서울 아트리오","region":"여의도","cuisine":"양식","sub":"호텔 이탈리안","room":"X","mood":["격식·접대","회식·단체"],"price":"","desc":"콘래드서울 2층 이탈리안 레스토랑","naver":"https://naver.me/Gj6XNDWx","status":"리서치","addr":"서울 영등포구 국제금융로 10 2층","tel":"02-6137-7120","pid":"27543646","kcat":"이탈리안","lat":37.524988,"lng":126.925297,"area":"동여의도·IFC","id":"k27543646","visits":[],"src":""},{"name":"훠궈야 IFC몰점","region":"여의도","cuisine":"훠궈","sub":"훠궈","room":"?","mood":["캐주얼"],"price":"","desc":"가성비 훠궈, 예약 가능","naver":"","status":"리서치","addr":"서울 영등포구 국제금융로 10 지하3층 312호","tel":"02-6137-5233","pid":"254317822","kcat":"중식","lat":37.524988,"lng":126.925297,"area":"동여의도·IFC","id":"k254317822","visits":[],"src":""},{"name":"아루히 나나","region":"여의도","cuisine":"일식·스시","sub":"오마카세","room":"X","mood":["바·카운터"],"price":"","desc":"오픈 스페이스 오마카세","naver":"https://naver.me/xpr3ebkD","status":"리서치","addr":"서울 영등포구 의사당대로 108 아일렉스 지층 B03호","tel":"","pid":"1017508781","kcat":"일식","lat":37.520488,"lng":126.923984,"area":"동여의도·IFC","id":"k1017508781","visits":[],"src":""},{"name":"스시다정","region":"여의도","cuisine":"일식·스시","sub":"오마카세","room":"X","mood":["바·카운터"],"price":"","desc":"오픈 스페이스 오마카세","naver":"https://naver.me/GJTnh83Z","status":"리서치","addr":"서울 영등포구 국제금융로 70 미원빌딩 지하1층 19호","tel":"010-4582-8293","pid":"1249098604","kcat":"초밥,롤","lat":37.521438,"lng":126.930641,"area":"동여의도·IFC","id":"k1249098604","visits":[],"src":""},{"name":"로바 더현대서울","region":"여의도","cuisine":"일식·스시","sub":"일식 코스","room":"O","mood":["격식·접대"],"price":"코스 6.5~10만","desc":"프라이빗 룸/테이블 선택, 정갈한 분위기. 끝 방은 소음 — 예약 시 안쪽 룸 요청","naver":"https://naver.me/GoD7CiVY","status":"리서치","addr":"서울 영등포구 여의대로 108 6층","tel":"02-3277-0652","pid":"1337989260","kcat":"일식","lat":37.526637,"lng":126.927203,"area":"동여의도·IFC","id":"k1337989260","visits":[],"src":""},{"name":"운산","region":"여의도","cuisine":"한식·한정식","sub":"한정식","room":"O","mood":["격식·접대","전통"],"price":"단품·코스 5.2~14.0만","desc":"상견례·의전급 접대의 표준. 격식 자리 1순위로 추천","naver":"https://naver.me/x4FLygiw","status":"리서치","addr":"서울 영등포구 여의공원로 101 C.C.M.M빌딩 지하1층 102호","tel":"02-780-6333","pid":"12448421","kcat":"한정식","lat":37.529263,"lng":126.924922,"area":"동여의도·IFC","id":"k12448421","visits":[],"src":""},{"name":"해담채 여의도","region":"여의도","cuisine":"한식·한정식","sub":"모던 한정식","room":"O","mood":["격식·접대"],"price":"1인 5.0~8.5만","desc":"해산물 기반, 회식 장소로 잘 알려짐","naver":"https://naver.me/FXwGLw0a","status":"리서치","addr":"서울 영등포구 은행로 30 중소기업중앙회 1층","tel":"02-761-4997","pid":"1671487737","kcat":"한정식","lat":37.528188,"lng":126.922734,"area":"동여의도·IFC","id":"k1671487737","visits":[],"src":""},{"name":"향촌흑염소 국회의사당직영점","region":"여의도","cuisine":"장어·보양","sub":"흑염소","room":"?","mood":["보양"],"price":"총 5.4~15.8만","desc":"몸보신","naver":"https://naver.me/G4WbvtPE","status":"리서치","addr":"서울 영등포구 국회대로70길 19 대하빌딩 1층 101~103호","tel":"02-761-2270","pid":"358807673","kcat":"사철탕,영양탕","lat":37.529237,"lng":126.920828,"area":"서여의도·국회","id":"k358807673","visits":[],"src":""},{"name":"외백","region":"여의도","cuisine":"해산물·횟집","sub":"일식·해산물 코스","room":"O","mood":["격식·접대"],"price":"4.3~6만","desc":"국회의원·보좌진에게 인기 — 국회 쪽 미팅에 적합","naver":"https://naver.me/xbA5c5JC","status":"리서치","addr":"서울 영등포구 국회대로72길 17 kcc파크타운 3층 301~311호","tel":"02-780-5393","pid":"280256872","kcat":"중국요리","lat":37.529538,"lng":126.921234,"area":"서여의도·국회","id":"k280256872","visits":[],"src":""},{"name":"팔당반점 서여의도","region":"여의도","cuisine":"중식","sub":"","room":"O","mood":[],"price":"코스 3~5만","desc":"블루리본, 짜장면·탕수육","naver":"https://naver.me/GipB7NED","status":"리서치","addr":"서울 영등포구 은행로 37 지하1층","tel":"02-723-5938","pid":"870752979","kcat":"중국요리","lat":37.529387,"lng":126.922609,"area":"동여의도·IFC","id":"k870752979","visits":[],"src":""},{"name":"김명자굴국밥","region":"여의도","cuisine":"장어·보양","sub":"굴국밥","room":"X","mood":["캐주얼","보양"],"price":"1만원대","desc":"통영산 굴, 매생이굴국밥·굴보쌈","naver":"https://naver.me/GDa2fWfr","status":"리서치","addr":"서울 영등포구 여의나루로 57 신송센터빌딩 지하1층","tel":"02-785-8399","pid":"21904115","kcat":"굴,전복","lat":37.523188,"lng":126.925453,"area":"동여의도·IFC","id":"k21904115","visits":[],"src":""},{"name":"경복궁 마포로이넷호텔점","region":"마포·공덕","cuisine":"한식·한정식","sub":"한정식","room":"O","mood":["격식·접대","회식·단체"],"price":"1인 약 5~10만","desc":"소규모 미팅부터 10인 오찬까지 소화","naver":"https://naver.me/5CzhEQye","status":"리서치","addr":"서울 마포구 마포대로 67 2층","tel":"02-6951-3998","pid":"1184509301","kcat":"한정식","lat":37.541837,"lng":126.948359,"area":"마포·공덕","id":"k1184509301","visits":[],"src":""},{"name":"불끈 장어","region":"마포·공덕","cuisine":"장어·보양","sub":"장어","room":"?","mood":["보양"],"price":"","desc":"부담 없는 점심 보양식","naver":"https://naver.me/5jjtLYj1","status":"리서치","addr":"서울 마포구 토정로35길 11 인우빌딩 지하1층 B01호","tel":"02-717-1994","pid":"1916523620","kcat":"장어·일식","lat":37.540513,"lng":126.943922,"area":"마포·공덕","id":"k1916523620","visits":[],"src":""},{"name":"마루심 마포점","region":"마포·공덕","cuisine":"일식·스시","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FhAdAl1Z","status":"리서치","addr":"서울 마포구 토정로 316 성진빌딩 1층","tel":"02-711-1378","pid":"1579165724","kcat":"일식","lat":37.539537,"lng":126.943516,"area":"마포·공덕","id":"k1579165724","visits":[],"src":""},{"name":"원조 조박집 본관","region":"마포·공덕","cuisine":"돼지고기","sub":"돼지갈비","room":"O","mood":["회식·단체"],"price":"","desc":"16명 회식. 본관에서 예약자명으로 안내","naver":"https://naver.me/Fw7iuOgr","status":"리서치","addr":"서울 마포구 토정로 313-1 1층","tel":"02-712-7462","pid":"20526340","kcat":"육류,고기","lat":37.539937,"lng":126.944078,"area":"마포·공덕","id":"k20526340","visits":[],"src":""},{"name":"마포옥","region":"마포·공덕","cuisine":"한식·한정식","sub":"설렁탕·양지탕","room":"X","mood":["캐주얼","전통"],"price":"","desc":"11명 오찬","naver":"https://naver.me/FBe2umpN","status":"리서치","addr":"서울 마포구 토정로 312 1층","tel":"02-716-6661","pid":"10344284","kcat":"설렁탕","lat":37.539912,"lng":126.943266,"area":"마포·공덕","id":"k10344284","visits":[],"src":""},{"name":"세모두부","region":"마포·공덕","cuisine":"한식·한정식","sub":"두부 한상","room":"X","mood":["캐주얼"],"price":"","desc":"직접 만든 두부 한상차림, 건강식. 예약 10분 지나면 자동취소","naver":"https://naver.me/5b07ZhWP","status":"리서치","addr":"서울 마포구 삼개로5길 4-3 1층","tel":"02-2135-2865","pid":"380034826","kcat":"두부전문점","lat":37.538138,"lng":126.947828,"area":"마포·공덕","id":"k380034826","visits":[],"src":""},{"name":"마키노차야 마포점","region":"마포·공덕","cuisine":"호텔·뷔페","sub":"해산물 뷔페","room":"O","mood":["회식·단체"],"price":"","desc":"11명 팀 오찬","naver":"https://naver.me/5LHsNBHg","status":"리서치","addr":"서울 마포구 마포대로 92 효성해링턴스퀘어 A동 9층","tel":"02-565-1116","pid":"1830642190","kcat":"해산물뷔페","lat":37.543013,"lng":126.951203,"area":"마포·공덕","id":"k1830642190","visits":[],"src":""},{"name":"스시소라 마포점","region":"마포·공덕","cuisine":"일식·스시","sub":"스시","room":"X","mood":[],"price":"","desc":"","naver":"https://naver.me/GjRGG64B","status":"리서치","addr":"서울 마포구 마포대로 68 마포아크로타워 지하1층 07호","tel":"02-701-2200","pid":"2115306821","kcat":"초밥,롤","lat":37.541337,"lng":126.948984,"area":"마포·공덕","id":"k2115306821","visits":[],"src":""},{"name":"숙련도 본점","region":"마포·공덕","cuisine":"돼지고기","sub":"숙성 돼지고기","room":"?","mood":["회식·단체"],"price":"","desc":"회식 추천으로 분류","naver":"https://naver.me/5EUZEg05","status":"리서치","addr":"서울 마포구 도화길 49 1-2층","tel":"070-4038-1101","pid":"1907966550","kcat":"육류,고기","lat":37.542012,"lng":126.950891,"area":"마포·공덕","id":"k1907966550","visits":[],"src":""},{"name":"부영각","region":"마포·공덕","cuisine":"중식","sub":"","room":"X","mood":["전통"],"price":"","desc":"성시경·유수빈 단골. 시그니처 부추복어살, 류산슬","naver":"https://naver.me/G1wS0rtd","status":"리서치","addr":"서울 마포구 토정로 268","tel":"02-715-7095","pid":"10470081","kcat":"중국요리","lat":37.542513,"lng":126.939516,"area":"마포·공덕","id":"k10470081","visits":[],"src":""},{"name":"핑하오","region":"마포·공덕","cuisine":"중식","sub":"","room":"?","mood":[],"price":"","desc":"마포역 유명 중국집, 이연복 셰프 제자 운영. 시그니처 동파육","naver":"https://naver.me/5Kb3Dzor","status":"리서치","addr":"서울 마포구 마포대로 45 일진빌딩 지하1층","tel":"02-3274-1188","pid":"1257104572","kcat":"중국요리","lat":37.540437,"lng":126.946359,"area":"마포·공덕","id":"k1257104572","visits":[],"src":""},{"name":"현래장","region":"마포·공덕","cuisine":"중식","sub":"","room":"?","mood":["전통"],"price":"","desc":"1953년 개업, 70년 된 중국집. 시그니처 수타면","naver":"https://naver.me/GCvqPAkc","status":"리서치","addr":"서울 마포구 마포대로 20 다보빌딩 지하1층","tel":"02-712-0730","pid":"8540921","kcat":"중식","lat":37.538387,"lng":126.945016,"area":"마포·공덕","id":"k8540921","visits":[],"src":""},{"name":"복성각","region":"마포·공덕","cuisine":"중식","sub":"","room":"?","mood":["회식·단체"],"price":"","desc":"회식 장소 1번 중국집, 무료 콜키지","naver":"https://naver.me/FV7YJylo","status":"리서치","addr":"서울 마포구 마포대로 63-8 삼창프라자 지하1층","tel":"02-703-3700","pid":"18767256","kcat":"중국요리","lat":37.542213,"lng":126.947891,"area":"마포·공덕","id":"k18767256","visits":[],"src":""},{"name":"락희옥 마포본점","region":"마포·공덕","cuisine":"한식·한정식","sub":"한식주점","room":"?","mood":[],"price":"","desc":"보쌈 + 김치말이국수","naver":"https://naver.me/5GpYwHmi","status":"리서치","addr":"서울 마포구 백범로 170 공덕더샵아파트 101동 1층 1호","tel":"02-719-9797","pid":"26843634","kcat":"한식","lat":37.544387,"lng":126.949078,"area":"마포·공덕","id":"k26843634","visits":[],"src":""},{"name":"솟솟 마포","region":"마포·공덕","cuisine":"한식·한정식","sub":"한식주점","room":"?","mood":[],"price":"","desc":"한우소곱창전골, 보리새우미나리전, 돌문어숙회","naver":"https://naver.me/FoENyq0M","status":"리서치","area":"마포·공덕","id":"nc84dfde5","visits":[],"src":""},{"name":"요수정","region":"마포·공덕","cuisine":"일식·스시","sub":"오마카세 한정식","room":"?","mood":["격식·접대"],"price":"1인 5.0만","desc":"오마카세 한정식","naver":"https://naver.me/xcnaqHJB","status":"리서치","addr":"서울 마포구 대흥로 80-2 2층","tel":"010-5189-5368","pid":"1462714272","kcat":"양식","lat":37.547138,"lng":126.941484,"area":"마포·공덕","id":"k1462714272","visits":[],"src":""},{"name":"다토 Dato","region":"마포·공덕","cuisine":"양식","sub":"이탈리안","room":"X","mood":["바·카운터","모던·세련"],"price":"","desc":"파리 Ober Mamma와 같은 생면 파스타, 12석 바에서 셰프 조리 관람. 경의선숲길","naver":"https://naver.me/xJiB6buf","status":"리서치","addr":"서울 마포구 백범로 152 파크자이아파트 201동 1층 8호","tel":"010-3906-3604","pid":"1496631320","kcat":"이탈리안","lat":37.544862,"lng":126.947953,"area":"마포·공덕","id":"k1496631320","visits":[],"src":""},{"name":"마포 오르노","region":"마포·공덕","cuisine":"양식","sub":"화덕피자","room":"X","mood":["캐주얼"],"price":"","desc":"검증된 마포 터줏대감, 장작 화덕 오픈키친. 경의선숲길 2층 뷰","naver":"https://naver.me/FeXRk8r7","status":"리서치","addr":"서울 마포구 백범로20길 26 1-2층","tel":"0507-1341-0701","pid":"1997043682","kcat":"양식","lat":37.545838,"lng":126.944078,"area":"마포·공덕","id":"k1997043682","visits":[],"src":""},{"name":"단정 Danjeong","region":"마포·공덕","cuisine":"양식","sub":"유럽식 다이닝바","room":"X","mood":["바·카운터"],"price":"","desc":"화덕 유럽식 요리, 스위트포테이토 뇨끼·문어 요리","naver":"https://naver.me/GYC9DmFN","status":"리서치","addr":"서울 마포구 백범로 152 공덕파크자이 102동 107호","tel":"0502-5552-7003","pid":"1823015250","kcat":"와인바","lat":37.544862,"lng":126.947953,"area":"마포·공덕","id":"k1823015250","visits":[],"src":""},{"name":"파사주 Passage","region":"마포·공덕","cuisine":"양식","sub":"프렌치","room":"X","mood":["모던·세련"],"price":"","desc":"블루리본 프렌치 가정식, 통창 오픈키친","naver":"https://naver.me/x2jQ43aL","status":"리서치","addr":"서울 마포구 백범로20길 24-5 상수라이크 1층","tel":"02-332-8994","pid":"401805607","kcat":"프랑스음식","lat":37.545913,"lng":126.943828,"area":"마포·공덕","id":"k401805607","visits":[],"src":""},{"name":"탄바","region":"마포·공덕","cuisine":"바·펍","sub":"사케바","room":"X","mood":["바·카운터"],"price":"","desc":"신라호텔 출신 셰프 & 사케 소믈리에 운영, 바테이블","naver":"https://naver.me/5V8Qy0Zs","status":"리서치","addr":"서울 마포구 도화길 6-3 1층","tel":"","pid":"1117753224","kcat":"일식","lat":37.539513,"lng":126.946984,"area":"마포·공덕","id":"k1117753224","visits":[],"src":""},{"name":"아지테","region":"마포·공덕","cuisine":"이자카야·주점","sub":"이자카야","room":"X","mood":[],"price":"","desc":"숙성사시미, 송화크림파스타 대표","naver":"https://naver.me/5Xp5d5dy","status":"리서치","addr":"서울 마포구 마포대로4나길 12 1층","tel":"0503-7152-9337","pid":"437331172","kcat":"일본식주점","lat":37.538488,"lng":126.946141,"area":"마포·공덕","id":"k437331172","visits":[],"src":""},{"name":"우참판 마포점","region":"마포·공덕","cuisine":"소고기","sub":"한우","room":"?","mood":["격식·접대"],"price":"","desc":"접대 추천으로 분류","naver":"https://naver.me/FXwGkVSp","status":"리서치","addr":"서울 마포구 도화길 43 나눔빌딩 2층","tel":"","pid":"2041398475","kcat":"육류,고기","lat":37.541763,"lng":126.950266,"area":"마포·공덕","id":"k2041398475","visits":[],"src":""},{"name":"문가네정육식당 마포역점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/IxsqHfTW","status":"리서치","addr":"서울 마포구 토정로37길 3 1-2층","tel":"02-3275-3690","pid":"1530027290","kcat":"육류,고기","lat":37.539937,"lng":126.944078,"area":"마포·공덕","id":"k1530027290","visits":[],"src":""},{"name":"서울안심축산 마포용강점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/xLWAPSjQ","status":"리서치","addr":"서울 마포구 토정로35길 11 인우빌딩 1층","tel":"0507-1392-1515","pid":"1833581741","kcat":"육류,고기","lat":37.540513,"lng":126.943922,"area":"마포·공덕","id":"k1833581741","visits":[],"src":""},{"name":"우대포 공덕점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/xX75Q2g1","status":"리서치","addr":"서울 마포구 도화4길 9 1층","tel":"0507-1488-1094","pid":"1874949436","kcat":"갈비","lat":37.541412,"lng":126.950703,"area":"마포·공덕","id":"k1874949436","visits":[],"src":""},{"name":"녹지 마포점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":["격식·접대"],"price":"","desc":"접대 추천으로 분류","naver":"https://naver.me/FW6GHSmP","status":"리서치","addr":"서울 마포구 토정로31길 24 105동 상가 1층 109호","tel":"010-8265-9863","pid":"1426650466","kcat":"육류,고기","lat":37.541562,"lng":126.943703,"area":"마포·공덕","id":"k1426650466","visits":[],"src":""},{"name":"형제특수부위 공덕점","region":"마포·공덕","cuisine":"소고기","sub":"특수부위","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/5Kb3fsN4","status":"리서치","addr":"서울 마포구 도화길 50-1","tel":"02-711-5701","pid":"2098347336","kcat":"육류,고기","lat":37.541912,"lng":126.951078,"area":"마포·공덕","id":"k2098347336","visits":[],"src":""},{"name":"궁전갈비","region":"마포·공덕","cuisine":"소고기","sub":"갈비","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/GLzcEEKC","status":"리서치","addr":"서울 마포구 도화길 14-1","tel":"","pid":"408195452","kcat":"한식","lat":37.540063,"lng":126.947891,"area":"마포·공덕","id":"k408195452","visits":[],"src":""},{"name":"대도식당 마포대로점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FLyTW7Pn","status":"리서치","addr":"서울 마포구 마포대로 19 신화빌딩 지하1층","tel":"02-714-9772","pid":"27145952","kcat":"육류,고기","lat":37.539038,"lng":126.944297,"area":"마포·공덕","id":"k27145952","visits":[],"src":""},{"name":"참나무본가 공덕점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/GG7tHSDf","status":"리서치","addr":"서울 마포구 만리재로1길 12 2층","tel":"02-712-9997","pid":"27385845","kcat":"육류,고기","lat":37.545088,"lng":126.952922,"area":"마포·공덕","id":"k27385845","visits":[],"src":""},{"name":"진대감 마포점","region":"마포·공덕","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FvEgfpY8","status":"리서치","addr":"서울 마포구 마포대로12길 54","tel":"02-715-1559","pid":"27307514","kcat":"육류,고기","lat":37.546613,"lng":126.954453,"area":"마포·공덕","id":"k27307514","visits":[],"src":""},{"name":"마포진짜원조최대포 본점","region":"마포·공덕","cuisine":"돼지고기","sub":"","room":"?","mood":["캐주얼","전통"],"price":"","desc":"","naver":"https://naver.me/5HkaI1Xb","status":"리서치","addr":"서울 마포구 백범로 105","tel":"02-718-9292","pid":"14615423","kcat":"육류,고기","lat":37.547637,"lng":126.943078,"area":"마포·공덕","id":"k14615423","visits":[],"src":""},{"name":"고반식당블랙 마포본점","region":"마포·공덕","cuisine":"돼지고기","sub":"","room":"X","mood":[],"price":"","desc":"","naver":"https://naver.me/FlZnUh59","status":"리서치","addr":"서울 마포구 도화길 16 1-2층","tel":"02-706-6692","pid":"1163337009","kcat":"육류,고기","lat":37.540138,"lng":126.947984,"area":"마포·공덕","id":"k1163337009","visits":[],"src":""},{"name":"고기꾼김춘배 공덕직영점","region":"마포·공덕","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FN7XNqig","status":"리서치","addr":"서울 마포구 독막로 291-5 1층 101호","tel":"070-7779-6467","pid":"1880362","kcat":"삼겹살","lat":37.545088,"lng":126.945766,"area":"마포·공덕","id":"k1880362","visits":[],"src":""},{"name":"금고기 마포점","region":"마포·공덕","cuisine":"돼지고기","sub":"","room":"?","mood":["회식·단체"],"price":"","desc":"회식 추천으로 분류","naver":"https://naver.me/F1rx4rBT","status":"리서치","addr":"서울 마포구 도화길 20-6 1층","tel":"","pid":"554004976","kcat":"육류,고기","lat":37.540063,"lng":126.948234,"area":"마포·공덕","id":"k554004976","visits":[],"src":""},{"name":"연고지 마포본점","region":"마포·공덕","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FK52xEO1","status":"리서치","addr":"서울 마포구 토정로 286-1 1층","tel":"0503-7152-2210","pid":"1879963162","kcat":"육류,고기","lat":37.541363,"lng":126.941141,"area":"마포·공덕","id":"k1879963162","visits":[],"src":""},{"name":"월화식당","region":"마포·공덕","cuisine":"돼지고기","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/5pws5pxW","status":"리서치","addr":"서울 마포구 도화길 29 1-2층","tel":"02-701-7592","pid":"854624020","kcat":"육류,고기","lat":37.540887,"lng":126.949141,"area":"마포·공덕","id":"k854624020","visits":[],"src":""},{"name":"모연 마포본점","region":"마포·공덕","cuisine":"한식·한정식","sub":"","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/5CW7wcl3","status":"리서치","addr":"서울 마포구 토정로 318 영우빌딩 1층","tel":"02-704-0770","pid":"162078159","kcat":"육류,고기","lat":37.539388,"lng":126.943766,"area":"마포·공덕","id":"k162078159","visits":[],"src":""},{"name":"마포 소울한우","region":"마포·공덕","cuisine":"소고기","sub":"한우","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/GryPbDkf","status":"리서치","addr":"서울 마포구 삼개로 16 근신빌딩 신관 1층","tel":"02-702-0101","pid":"1188998627","kcat":"육류,고기","lat":37.539113,"lng":126.947141,"area":"마포·공덕","id":"k1188998627","visits":[],"src":""},{"name":"서강8경 율도","region":"마포·공덕","cuisine":"일식·스시","sub":"스시 코스","room":"O","mood":["격식·접대","프라이빗"],"price":"코스 6.5 / 9 / 12 / 15만","desc":"광흥창역. 프라이빗 룸, 격식·안정 방향","naver":"https://naver.me/xFLMkmi0","status":"리서치","addr":"서울 마포구 토정로 128 6층","tel":"","pid":"1658436882","kcat":"일식집","lat":37.544962,"lng":126.925359,"area":"마포·공덕","id":"k1658436882","visits":[],"src":""},{"name":"몽중헌 공덕점","region":"마포·공덕","cuisine":"중식","sub":"","room":"O","mood":["격식·접대"],"price":"","desc":"","naver":"","status":"리서치","addr":"서울 마포구 마포대로 92 효성해링턴스퀘어 A동 2층 3호","tel":"02-2197-1881","pid":"1821978316","kcat":"중국요리","lat":37.543013,"lng":126.951203,"area":"마포·공덕","id":"k1821978316","visits":[],"src":""},{"name":"장수한방삼계탕","region":"마포·공덕","cuisine":"장어·보양","sub":"삼계탕","room":"X","mood":["보양","캐주얼"],"price":"","desc":"몸이 안 좋을 때 가는 곳, 식전 인삼주 한 잔","naver":"https://naver.me/FV7YdSw6","status":"리서치","addr":"서울 마포구 마포대로 63-8 지하1층","tel":"02-3275-3939","pid":"13267377","kcat":"삼계탕","lat":37.542213,"lng":126.947891,"area":"마포·공덕","id":"k13267377","visits":[],"src":""},{"name":"김미정 남원추어탕 삼계탕","region":"마포·공덕","cuisine":"장어·보양","sub":"추어탕·삼계탕","room":"X","mood":["보양","캐주얼"],"price":"","desc":"20년 경력 추어탕집, 포장 불가","naver":"https://naver.me/x8tpJbL6","status":"리서치","addr":"서울 마포구 독막로 288 세양아파트상가 1층","tel":"02-333-4522","pid":"676205505","kcat":"추어","lat":37.544438,"lng":126.944859,"area":"마포·공덕","id":"k676205505","visits":[],"src":""},{"name":"충정각","region":"종로·서대문","cuisine":"양식","sub":"양식","room":"?","mood":["전통","모던·세련"],"price":"","desc":"","naver":"https://naver.me/xm0wQjot","status":"리서치","addr":"서울 서대문구 충정로2길 8","tel":"02-313-0424","pid":"8583486","kcat":"이탈리안","lat":37.560537,"lng":126.963734,"area":"종로·서대문","id":"k8583486","visits":[],"src":""},{"name":"도량","region":"종로·서대문","cuisine":"훠궈","sub":"훠궈 전문 중식","room":"?","mood":[],"price":"","desc":"흑백요리사 철가방요리사 식당. 매월 25일 18시 다음 달 예약 오픈","naver":"https://naver.me/FG7xdR6A","status":"리서치","addr":"서울 종로구 자하문로6길 6 백송빌딩 2층","tel":"02-739-0145","pid":"811744471","kcat":"중국요리","lat":37.577962,"lng":126.972516,"area":"종로·서대문","id":"k811744471","visits":[],"src":""},{"name":"베네티","region":"강남·서초","cuisine":"양식","sub":"레스토랑","room":"O","mood":["격식·접대"],"price":"","desc":"청접장 모임·비즈니스 모임에 적합한 레스토랑","naver":"https://naver.me/xRhEQ3JD","status":"리서치","addr":"서울 강남구 강남대로110길 14 3층","tel":"010-9686-1144","pid":"2061894180","kcat":"양식","lat":37.503762,"lng":127.026078,"area":"강남·서초","id":"k2061894180","visits":[],"src":""},{"name":"갓포하루 삼성전자 서초사옥점","region":"강남·서초","cuisine":"일식·스시","sub":"오마카세","room":"O","mood":["격식·접대"],"price":"","desc":"신선한 재료의 정갈한 오마카세","naver":"https://naver.me/F75QI5GO","status":"리서치","addr":"서울 서초구 서초대로74길 11 지하1층","tel":"010-6763-2651","pid":"877130840","kcat":"일식","lat":37.496688,"lng":127.026859,"area":"강남·서초","id":"k877130840","visits":[],"src":""},{"name":"흑우정 강남역본점","region":"강남·서초","cuisine":"소고기","sub":"흑우","room":"O","mood":["격식·접대"],"price":"","desc":"순종 A5 고베 혈통 흑우","naver":"https://naver.me/GKUq7exy","status":"리서치","addr":"서울 서초구 강남대로69길 10 서호빌딩 지하1층","tel":"","pid":"401711513","kcat":"육류,고기","lat":37.501738,"lng":127.024266,"area":"강남·서초","id":"k401711513","visits":[],"src":""},{"name":"메이탄 강남점","region":"강남·서초","cuisine":"중식","sub":"","room":"O","mood":["격식·접대"],"price":"","desc":"해산물·고기 요리로 유명한 중식 전문점","naver":"https://naver.me/5T4A3g9H","status":"리서치","addr":"서울 서초구 서초대로73길 54 서초동오피스텔 2층","tel":"02-535-6686","pid":"340761651","kcat":"중국요리","lat":37.502038,"lng":127.024016,"area":"강남·서초","id":"k340761651","visits":[],"src":""},{"name":"유메참치","region":"강남·서초","cuisine":"해산물·횟집","sub":"참치 코스","room":"?","mood":[],"price":"","desc":"신선한 참치와 다양한 코스","naver":"https://naver.me/FDnCaOIv","status":"리서치","addr":"서울 서초구 강남대로79길 39 1층","tel":"02-3446-5177","pid":"19392366","kcat":"참치회","lat":37.504288,"lng":127.022047,"area":"강남·서초","id":"k19392366","visits":[],"src":""},{"name":"노들강","region":"강남·서초","cuisine":"해산물·횟집","sub":"민어","room":"X","mood":[],"price":"","desc":"민어 전문","naver":"https://naver.me/F1rx0ZEF","status":"리서치","addr":"서울 강남구 강남대로114길 21","tel":"02-517-6044","pid":"8215974","kcat":"해물,생선","lat":37.506237,"lng":127.025984,"area":"강남·서초","id":"k8215974","visits":[],"src":""},{"name":"영광밥상","region":"강남·서초","cuisine":"한식·한정식","sub":"전라도 한식","room":"X","mood":["전통"],"price":"","desc":"20년 넘은 전라도 식당","naver":"https://naver.me/x67yriwS","status":"리서치","addr":"서울 서초구 사평대로56길 7","tel":"","pid":"451327999","kcat":"한식","lat":37.503213,"lng":127.023578,"area":"강남·서초","id":"k451327999","visits":[],"src":""},{"name":"플랫나인","region":"강남·서초","cuisine":"바·펍","sub":"재즈바","room":"X","mood":["2차"],"price":"인당 Live Charge 1.5만","desc":"재즈 공연과 함께 식사, 2차 추천","naver":"https://naver.me/FtThMKei","status":"리서치","addr":"서울 서초구 강남대로65길 10 K-TOWER 5층","tel":"010-9749-9630","pid":"1522254344","kcat":"재즈바","lat":37.500512,"lng":127.024953,"area":"강남·서초","id":"k1522254344","visits":[],"src":""},{"name":"카사이","region":"강남·서초","cuisine":"이자카야·주점","sub":"일식 이자카야","room":"O","mood":["프라이빗","격식·접대"],"price":"룸차지 5만 · 최소 주문 60만","desc":"해산물 중심 정교한 일식, 고급 주류 페어링. 음식이 느려 사전 주문 권장. 콜키지 와인·사케 4만/위스키 6만","naver":"https://naver.me/GL8ilNFL","status":"리서치","addr":"서울 서초구 서초대로48길 107 지하1층","tel":"02-598-0988","pid":"1042368173","kcat":"일본식주점","lat":37.488237,"lng":127.012672,"area":"강남·서초","id":"k1042368173","visits":[],"src":""},{"name":"더 리버사이드호텔 따뚱","region":"강남·서초","cuisine":"중식","sub":"광동식 코스","room":"O","mood":["격식·접대"],"price":"","desc":"호텔급 정통 광동식 코스(베이징덕), 일정한 서비스, 주차 편리","naver":"https://naver.me/FXwG901X","status":"리서치","addr":"서울 서초구 강남대로107길 6 더리버사이드호텔 2층","tel":"02-6710-1888","pid":"14601427","kcat":"중식","lat":37.518637,"lng":127.018109,"area":"강남·서초","id":"k14601427","visits":[],"src":""},{"name":"불이아 강남점","region":"강남·서초","cuisine":"훠궈","sub":"훠궈·사천","room":"O","mood":[],"price":"콜키지 병당 2~3만","desc":"","naver":"https://naver.me/xSFaLfj1","status":"리서치","addr":"서울 강남구 언주로 711 건설회관 지하1층","tel":"02-517-6689","pid":"10452008","kcat":"중식","lat":37.517363,"lng":127.034109,"area":"강남·서초","id":"k10452008","visits":[],"src":""},{"name":"미가훠궈 신세계백화점 강남점","region":"강남·서초","cuisine":"훠궈","sub":"훠궈","room":"?","mood":[],"price":"","desc":"용인 수지 본점이 유명, 고급 중식(북경오리·양꼬치)","naver":"https://naver.me/xUw1JTU5","status":"리서치","addr":"서울 서초구 신반포로 176 지하1층","tel":"02-535-9999","pid":"1571968509","kcat":"중식","lat":37.504362,"lng":127.003609,"area":"강남·서초","id":"k1571968509","visits":[],"src":""},{"name":"인량훠궈","region":"강남·서초","cuisine":"훠궈","sub":"훠궈","room":"O","mood":[],"price":"","desc":"정통 훠궈 전문점, 3인 이상 룸 가능","naver":"https://naver.me/FeXRtadE","status":"리서치","addr":"서울 강남구 강남대로140길 9 비피유빌딩 지하1층","tel":"02-516-8777","pid":"980076754","kcat":"중식","lat":37.514038,"lng":127.021203,"area":"강남·서초","id":"k980076754","visits":[],"src":""},{"name":"용가회전훠궈 강남점","region":"강남·서초","cuisine":"훠궈","sub":"회전훠궈","room":"X","mood":["캐주얼"],"price":"","desc":"현장 웨이팅만 가능","naver":"https://naver.me/xX75pqFy","status":"리서치","addr":"서울 서초구 서초대로77길 43 3층","tel":"070-7761-6666","pid":"1497416031","kcat":"중국요리","lat":37.501387,"lng":127.024891,"area":"강남·서초","id":"k1497416031","visits":[],"src":""},{"name":"잡어와묵은지","region":"강남·서초","cuisine":"해산물·횟집","sub":"횟집","room":"?","mood":[],"price":"","desc":"허영만 작가 단골집","naver":"https://naver.me/5VeAAsxg","status":"리서치","addr":"서울 서초구 서초대로74길 23 서초타운트라팰리스 지하1층","tel":"02-581-9294","pid":"11246623","kcat":"회","lat":37.495638,"lng":127.027078,"area":"강남·서초","id":"k11246623","visits":[],"src":""},{"name":"진수사","region":"강남·서초","cuisine":"일식·스시","sub":"자연산 회·일식","room":"O","mood":["격식·접대","프라이빗"],"price":"런치 5만 · 디너 13/18/25만","desc":"2대째 30년 넘은 자연산 회 일식집, 전석 룸","naver":"https://naver.me/xVBx1wAT","status":"리서치","addr":"서울 강남구 테헤란로37길 13-7 1-2층","tel":"0507-1397-3544","pid":"8095238","kcat":"일식집","lat":37.502813,"lng":127.040109,"area":"강남·서초","id":"k8095238","visits":[],"src":""},{"name":"갓포준","region":"강남·서초","cuisine":"이자카야·주점","sub":"갓포","room":"?","mood":[],"price":"","desc":"압구정 이자카야","naver":"https://naver.me/GctrUqVf","status":"리서치","addr":"서울 강남구 논현로163길 10 지하1층","tel":"02-6326-0307","pid":"864943185","kcat":"일식","lat":37.524213,"lng":127.027328,"area":"강남·서초","id":"k864943185","visits":[],"src":""},{"name":"네기다이닝라운지","region":"강남·서초","cuisine":"이자카야·주점","sub":"이자카야","room":"?","mood":[],"price":"","desc":"흑백요리사 장호준 셰프 이자카야","naver":"https://naver.me/52RNZFSk","status":"리서치","addr":"서울 강남구 도산대로15길 18 4층","tel":"02-548-0807","pid":"544200314","kcat":"일본식주점","lat":37.519513,"lng":127.024047,"area":"강남·서초","id":"k544200314","visits":[],"src":""},{"name":"어물전 청 한남점","region":"용산·한남","cuisine":"해산물·횟집","sub":"해산물","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/FLKbzPZl","status":"리서치","addr":"서울 용산구 한남대로 104 2층","tel":"010-7470-0137","pid":"164170230","kcat":"해물,생선","lat":37.537738,"lng":127.004984,"area":"용산·한남","id":"k164170230","visits":[],"src":""},{"name":"스시사이","region":"용산·한남","cuisine":"일식·스시","sub":"스시","room":"?","mood":[],"price":"","desc":"","naver":"https://naver.me/GSiUl7cA","status":"리서치","addr":"서울 용산구 이촌로64길 26 2층","tel":"","pid":"","kcat":"초밥","lat":37.519863,"lng":126.969922,"area":"용산·한남","id":"n3627f7c8","visits":[],"src":""},{"name":"갓포미르","region":"용산·한남","cuisine":"이자카야·주점","sub":"갓포","room":"?","mood":[],"price":"","desc":"LS용산타워 지하1층","naver":"https://naver.me/F4N0pt9g","status":"리서치","addr":"서울 용산구 한강대로 92 LS용산타워 지하1층","tel":"","pid":"","kcat":"일식","lat":37.527888,"lng":126.967641,"area":"용산·한남","id":"n6266d287","visits":[],"src":""},{"name":"대물섬","region":"용산·한남","cuisine":"해산물·횟집","sub":"횟집","room":"?","mood":[],"price":"","desc":"강민경·최자 등 맛잘알 연예인 단골","naver":"https://naver.me/FV7RNHbZ","status":"리서치","addr":"서울 용산구 독서당로 65-11 1층","tel":"070-8870-6707","pid":"1827653054","kcat":"한식","lat":37.534037,"lng":127.008109,"area":"용산·한남","id":"k1827653054","visits":[],"src":""},{"name":"삼각지주식","region":"용산·한남","cuisine":"한식·한정식","sub":"한식주점","room":"X","mood":["캐주얼"],"price":"콜키지 병당 2만","desc":"독립 테라스, 한식 기반이라 호불호 적음","naver":"https://naver.me/5OQyDR1o","status":"리서치","area":"용산·한남","id":"nabf393d9","visits":[],"src":""},{"name":"바보섬 용산","region":"용산·한남","cuisine":"해산물·횟집","sub":"해산물 주점","room":"X","mood":["캐주얼"],"price":"콜키지 병당 1.5만","desc":"회·해산물 중심 한식주점","naver":"https://naver.me/FK5vrjFz","status":"리서치","addr":"서울 용산구 한강대로42길 8 1-2층","tel":"010-5252-9392","pid":"1391072529","kcat":"회","lat":37.530663,"lng":126.970047,"area":"용산·한남","id":"k1391072529","visits":[],"src":""},{"name":"용산봉숭아","region":"용산·한남","cuisine":"한식·한정식","sub":"한식주점","room":"X","mood":["캐주얼"],"price":"콜키지 병당 2만","desc":"테라스 테이블","naver":"https://naver.me/FO9ovRwV","status":"리서치","addr":"서울 용산구 한강대로15길 18 1층","tel":"02-2135-5300","pid":"1107895548","kcat":"한식","lat":37.526162,"lng":126.963547,"area":"용산·한남","id":"k1107895548","visits":[],"src":""},{"name":"남산요이","region":"용산·한남","cuisine":"이자카야·주점","sub":"이자카야","room":"X","mood":[],"price":"콜키지 병당 3만","desc":"전통주와 퓨전 일식","naver":"","status":"리서치","addr":"서울 용산구 한강대로46길 19 호진빌딩 2층","tel":"010-3333-9853","pid":"2070616831","kcat":"한식주점","lat":37.531063,"lng":126.971391,"area":"용산·한남","id":"k2070616831","visits":[],"src":""},{"name":"셰익스비어 용산 한강대로점","region":"용산·한남","cuisine":"바·펍","sub":"펍","room":"X","mood":["캐주얼"],"price":"","desc":"영국 콘셉트 펍, 야장","naver":"https://naver.me/5wNarbiz","status":"리서치","addr":"서울 용산구 한강대로21길 7 나동 1층","tel":"02-790-5855","pid":"2004430299","kcat":"양식","lat":37.526462,"lng":126.964453,"area":"용산·한남","id":"k2004430299","visits":[],"src":""},{"name":"케이브 용산","region":"용산·한남","cuisine":"바·펍","sub":"와인바","room":"X","mood":[],"price":"","desc":"동굴 콘셉트 와인바 & 루프탑","naver":"https://naver.me/GtURcalP","status":"리서치","addr":"서울 용산구 한강대로21길 17-12 3-4층","tel":"","pid":"66010125","kcat":"술집","lat":37.526562,"lng":126.963516,"area":"용산·한남","id":"k66010125","visits":[],"src":""},{"name":"잠두봉더나인","region":"홍대·합정·연남","cuisine":"바·펍","sub":"바베큐","room":"X","mood":["전망","캐주얼"],"price":"콜키지 병당 1.5만","desc":"한강 위 바베큐, 멀리 가지 않고 여행 온 느낌","naver":"https://naver.me/FO9odQIU","status":"리서치","addr":"서울 마포구 마포나루길 582 잠두봉선착장 2층","tel":"","pid":"725994175","kcat":"육류,고기","lat":37.545663,"lng":126.906453,"area":"홍대·합정·연남","id":"k725994175","visits":[],"src":""},{"name":"연피랑","region":"홍대·합정·연남","cuisine":"해산물·횟집","sub":"해물","room":"X","mood":["캐주얼"],"price":"콜키지 병당 2만","desc":"구옥 주택 인테리어, 야외 테라스","naver":"https://naver.me/xUw1kOBm","status":"리서치","addr":"서울 마포구 동교로46길 3 1.5층","tel":"02-336-6966","pid":"2064615619","kcat":"해산물","lat":37.562812,"lng":126.925234,"area":"홍대·합정·연남","id":"k2064615619","visits":[],"src":""},{"name":"L7 홍대 루프탑바 플로팅","region":"홍대·합정·연남","cuisine":"바·펍","sub":"루프탑바","room":"O","mood":["전망"],"price":"","desc":"야경을 보며 와인·칵테일","naver":"https://naver.me/FbOnc8Cs","status":"리서치","addr":"서울 마포구 양화로 141 L7홍대","tel":"","pid":"","kcat":"루프탑바","lat":37.555738,"lng":126.921641,"area":"홍대·합정·연남","id":"n12fc48b0","visits":[],"src":""},{"name":"더블 다운 펍","region":"홍대·합정·연남","cuisine":"바·펍","sub":"펍","room":"X","mood":["캐주얼"],"price":"","desc":"루프탑·테라스","naver":"https://naver.me/GYCHSPlJ","status":"리서치","addr":"서울 마포구 양화로6길 57-5 2층","tel":"02-6376-7770","pid":"483749564","kcat":"술집","lat":37.548937,"lng":126.917484,"area":"홍대·합정·연남","id":"k483749564","visits":[],"src":""},{"name":"회뜰때까지","region":"홍대·합정·연남","cuisine":"해산물·횟집","sub":"숙성회","room":"?","mood":[],"price":"","desc":"숙성회집, 코스와 숙성회 모두","naver":"https://naver.me/G65t6Uki","status":"리서치","addr":"서울 마포구 독막로 74 2층","tel":"02-323-1634","pid":"26566035","kcat":"일식","lat":37.547637,"lng":126.921578,"area":"홍대·합정·연남","id":"k26566035","visits":[],"src":""},{"name":"우몽","region":"기타 지역","cuisine":"소고기","sub":"","room":"?","mood":[],"price":"","desc":"판교역 인근","naver":"https://naver.me/xQoElp0C","status":"리서치","addr":"경기 성남시 분당구 판교역로192번길 12 판교미래에셋타워 2층 204호","tel":"031-8061-0712","pid":"1757905811","kcat":"육류,고기","lat":37.397487,"lng":127.110734,"area":"기타 지역","id":"k1757905811","visits":[],"src":""},{"name":"일광수산횟집","region":"기타 지역","cuisine":"해산물·횟집","sub":"횟집","room":"?","mood":["격식·접대"],"price":"","desc":"부산 해운대. 대통령 방문 횟집","naver":"https://naver.me/x8liEcLT","status":"리서치","addr":"부산 해운대구 해운대로570번길 12","tel":"051-743-0004","pid":"11496812","kcat":"회","lat":35.160488,"lng":129.155391,"area":"기타 지역","id":"k11496812","visits":[],"src":""},{"name":"더센다이","region":"마포·공덕","cuisine":"해산물·횟집","sub":"횟집","room":"O","mood":["격식·접대"],"price":"","desc":"전형적인 룸 횟집, 좌식/입식 구분","naver":"https://naver.me/FHlgqGxE","status":"리서치","addr":"서울 마포구 큰우물로 75 성지빌딩 지하1층 18~19호","tel":"02-718-8788","pid":"49054456","kcat":"일식","lat":37.541263,"lng":126.946297,"area":"마포·공덕","id":"k49054456","visits":[],"src":""},{"name":"이춘복참치","region":"마포·공덕","cuisine":"해산물·횟집","sub":"참치","room":"O","mood":["회식·단체"],"price":"","desc":"룸은 3인 이상 예약 가능, 단체모임에 적합","naver":"https://naver.me/GCvqPKqM","status":"리서치","addr":"서울 마포구 마포대로 92 효성해링턴스퀘어 B동 2층 201호","tel":"02-2197-0212","pid":"123883545","kcat":"참치회","lat":37.543013,"lng":126.951203,"area":"마포·공덕","id":"k123883545","visits":[],"src":""},{"name":"바닷가작은부엌 마포역점","region":"마포·공덕","cuisine":"해산물·횟집","sub":"해산물","room":"O","mood":[],"price":"","desc":"깔끔한 룸, 다양한 메뉴","naver":"https://naver.me/xSFaRZTH","status":"리서치","addr":"서울 마포구 마포대로 38 일신빌딩 지하1층","tel":"02-704-9467","pid":"148097167","kcat":"해물,생선","lat":37.539388,"lng":126.946641,"area":"마포·공덕","id":"k148097167","visits":[],"src":""},{"name":"흰문","region":"마포·공덕","cuisine":"한식·한정식","sub":"코스","room":"O","mood":["프라이빗"],"price":"","desc":"프라이빗 코스요리","naver":"https://naver.me/xGIBrnKS","status":"리서치","addr":"서울 마포구 마포대로 63-8 삼창프라자빌딩 지하1층 10호","tel":"010-8991-6546","pid":"1493311380","kcat":"일식","lat":37.542213,"lng":126.947891,"area":"마포·공덕","id":"k1493311380","visits":[],"src":""},{"name":"자연산 해담일식 대게마을","region":"여의도","cuisine":"해산물·횟집","sub":"대게·킹크랩","room":"?","mood":[],"price":"","desc":"대게·킹크랩·랍스타·송이코스","naver":"https://naver.me/GYC9jNeA","status":"리서치","area":"여의도","id":"n39e3f2db","visits":[],"src":""},{"name":"후지","region":"여의도","cuisine":"해산물·횟집","sub":"대게·킹크랩","room":"?","mood":[],"price":"","desc":"갑각류 전문","naver":"https://naver.me/FSw7Wd1q","status":"리서치","area":"여의도","id":"n466b7ecb","visits":[],"src":""},{"name":"쿠마상회","region":"여의도","cuisine":"이자카야·주점","sub":"제철요리","room":"O","mood":[],"price":"","desc":"예약 어려움","naver":"","status":"리서치","addr":"서울 영등포구 여의대방로69길 7 2층 203호","tel":"","pid":"21720476","kcat":"일본식주점","lat":37.519688,"lng":126.931359,"area":"동여의도·IFC","id":"k21720476","visits":[],"src":""},{"name":"어로가","region":"마포·공덕","cuisine":"해산물·횟집","sub":"","room":"?","mood":["시끌벅적"],"price":"","desc":"맛있는데 조금 시끄러움","naver":"https://naver.me/FaOhjlak","status":"리서치","addr":"서울 마포구 토정로 290","tel":"0507-1464-0951","pid":"1803570851","kcat":"회","lat":37.541213,"lng":126.941359,"area":"마포·공덕","id":"k1803570851","visits":[],"src":""},{"name":"민소한우 중앙여의도점","region":"여의도","cuisine":"소고기","sub":"소고기","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로2길 37 S트레뉴 지하1층 105~106호","tel":"02-780-3365","pid":"12539001","kcat":"육류,고기","lat":37.522887,"lng":126.924109,"area":"동여의도·IFC","id":"k12539001","visits":[],"src":""},{"name":"창고43 본점","region":"여의도","cuisine":"소고기","sub":"소고기","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로6길 33 여의도백화점 M2층","tel":"02-783-4557","pid":"8086602","kcat":"육류,고기","lat":37.520787,"lng":126.926922,"area":"동여의도·IFC","id":"k8086602","visits":[],"src":""},{"name":"소울한우 여의도샛강역점","region":"여의도","cuisine":"소고기","sub":"소고기","room":"O","mood":[],"price":"","desc":"점심 솥밥정식","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대방로67길 9 두일빌딩 지하1층","tel":"010-5820-6637","pid":"1440816395","kcat":"육류,고기","lat":37.519563,"lng":126.930516,"area":"동여의도·IFC","id":"k1440816395","visits":[],"src":""},{"name":"고우가 여의도점","region":"여의도","cuisine":"소고기","sub":"코스","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대로 24 FKI타워 지하1층 127호","tel":"02-780-9554","pid":"1139279291","kcat":"육류,고기","lat":37.522188,"lng":126.920266,"area":"서여의도·국회","id":"k1139279291","visits":[],"src":""},{"name":"경복궁블랙 여의도IFC점","region":"여의도","cuisine":"한식·한정식","sub":"불고기·보리굴비","room":"O","mood":[],"price":"","desc":"점심 불고기, 보리굴비정식","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로 10 콘래드호텔 L1층","tel":"02-6137-3050","pid":"1509507888","kcat":"한정식","lat":37.524988,"lng":126.925297,"area":"동여의도·IFC","id":"k1509507888","visits":[],"src":""},{"name":"모도우 여의도점","region":"여의도","cuisine":"소고기","sub":"코스","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로2길 32 여의도파이낸스타워 4층 405~406호","tel":"02-6082-8324","pid":"1508081407","kcat":"육류,고기","lat":37.523813,"lng":126.924172,"area":"동여의도·IFC","id":"k1508081407","visits":[],"src":""},{"name":"모던샤브하우스 여의도점","region":"여의도","cuisine":"소고기","sub":"샤브샤브","room":"O","mood":[],"price":"","desc":"비즈니스 자리로는 어려움","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로8길 31 SK증권빌딩 지하1층","tel":"02-6484-5971","pid":"1562368555","kcat":"샤브샤브","lat":37.519813,"lng":126.928016,"area":"동여의도·IFC","id":"k1562368555","visits":[],"src":""},{"name":"관호","region":"여의도","cuisine":"소고기","sub":"양고기","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대방로67길 22 태양빌딩 218호","tel":"02-780-2659","pid":"656905522","kcat":"육류,고기","lat":37.520787,"lng":126.929859,"area":"동여의도·IFC","id":"k656905522","visits":[],"src":""},{"name":"해우리 여의도점","region":"여의도","cuisine":"한식·한정식","sub":"남도요리","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로2길 32 여의도파이낸스타워 지하1층","tel":"02-784-4997","pid":"919743790","kcat":"해물,생선","lat":37.523813,"lng":126.924172,"area":"동여의도·IFC","id":"k919743790","visits":[],"src":""},{"name":"무끼","region":"여의도","cuisine":"한식·한정식","sub":"보리굴비","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대방로67길 18 스타빌딩 지하1층","tel":"02-784-1245","pid":"1482099115","kcat":"회","lat":37.520337,"lng":126.930297,"area":"동여의도·IFC","id":"k1482099115","visits":[],"src":""},{"name":"영의정","region":"여의도","cuisine":"한식·한정식","sub":"코스·정식","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로 72 호정빌딩 3층","tel":"02-761-0236","pid":"12733426","kcat":"한정식","lat":37.521113,"lng":126.930891,"area":"동여의도·IFC","id":"k12733426","visits":[],"src":""},{"name":"한암동 여의도점","region":"여의도","cuisine":"한식·한정식","sub":"곰탕·설렁탕","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로2길 32 여의도파이낸스타워 4층 401호","tel":"02-6747-8324","pid":"1517959102","kcat":"한식","lat":37.523813,"lng":126.924172,"area":"동여의도·IFC","id":"k1517959102","visits":[],"src":""},{"name":"산삼골 본점","region":"여의도","cuisine":"한식·한정식","sub":"오리전골·백숙","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로6길 33 여의도백화점 7층","tel":"02-783-3998","pid":"9119163","kcat":"오리","lat":37.520787,"lng":126.926922,"area":"동여의도·IFC","id":"k9119163","visits":[],"src":""},{"name":"오복수산 씨티플라자 여의도점","region":"여의도","cuisine":"일식·스시","sub":"사시미·코스","room":"O","mood":[],"price":"","desc":"예약 어려움","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로2길 17 3층","tel":"02-780-9923","pid":"832578899","kcat":"일식","lat":37.524062,"lng":126.926016,"area":"동여의도·IFC","id":"k832578899","visits":[],"src":""},{"name":"오복수산참치 오투타워여의도점","region":"여의도","cuisine":"일식·스시","sub":"참치 코스","room":"X","mood":[],"price":"","desc":"평일 점심 예약 안 받음","naver":"","status":"2023 리스트","addr":"서울 영등포구 의사당대로 83 오투타워 2층 205호","tel":"0507-1485-9989","pid":"1976028871","kcat":"참치회","lat":37.523387,"lng":126.923484,"area":"동여의도·IFC","id":"k1976028871","visits":[],"src":""},{"name":"오복수산대구 여의도점","region":"여의도","cuisine":"해산물·횟집","sub":"생대구탕","room":"O","mood":[],"price":"","desc":"21:30 영업 종료","naver":"","status":"2023 리스트","addr":"서울 영등포구 의사당대로 83 오투타워 지하1층 105호","tel":"02-784-9920","pid":"2098934885","kcat":"해물,생선","lat":37.523387,"lng":126.923484,"area":"동여의도·IFC","id":"k2098934885","visits":[],"src":""},{"name":"청미일식","region":"여의도","cuisine":"일식·스시","sub":"해천탕·민어탕","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대방로65길 17 서린빌딩 2층 210~212호","tel":"02-783-7971","pid":"8087220","kcat":"일식집","lat":37.519712,"lng":126.929266,"area":"동여의도·IFC","id":"k8087220","visits":[],"src":""},{"name":"키사라 여의도점","region":"여의도","cuisine":"일식·스시","sub":"코스","room":"O","mood":[],"price":"","desc":"한강룸","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대로 128 LG트윈빌딩 동관5층","tel":"02-3773-1252","pid":"744469115","kcat":"일식","lat":37.527888,"lng":126.929234,"area":"동여의도·IFC","id":"k744469115","visits":[],"src":""},{"name":"혜비수참치","region":"여의도","cuisine":"해산물·횟집","sub":"참치","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로6길 33 여의도백화점 7층 709호","tel":"02-761-9004","pid":"27453976","kcat":"참치회","lat":37.520787,"lng":126.926922,"area":"동여의도·IFC","id":"k27453976","visits":[],"src":""},{"name":"제주항구","region":"여의도","cuisine":"해산물·횟집","sub":"코스","room":"O","mood":[],"price":"","desc":"점심 구이·조림","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로6길 33 여의도백화점 7층 701,711호","tel":"02-783-5453","pid":"13927980","kcat":"회","lat":37.520787,"lng":126.926922,"area":"동여의도·IFC","id":"k13927980","visits":[],"src":""},{"name":"삿뽀로 블랙 IFC점","region":"여의도","cuisine":"일식·스시","sub":"코스","room":"O","mood":[],"price":"","desc":"콘래드서울 L1층","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로 10 콘래드서울호텔 L1층","tel":"02-6137-3060","pid":"534869450","kcat":"일식집","lat":37.524988,"lng":126.925297,"area":"동여의도·IFC","id":"k534869450","visits":[],"src":""},{"name":"신복촌","region":"여의도","cuisine":"해산물·횟집","sub":"민어","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로8길 19 중앙빌딩 2층 215,216호","tel":"02-706-2500","pid":"12725316","kcat":"해물,생선","lat":37.520813,"lng":126.929297,"area":"동여의도·IFC","id":"k12725316","visits":[],"src":""},{"name":"은민홍","region":"여의도","cuisine":"일식·스시","sub":"","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로6길 17 부국증권빌딩 지하1층","tel":"02-780-0361","pid":"2140928810","kcat":"한식","lat":37.521838,"lng":126.928078,"area":"동여의도·IFC","id":"k2140928810","visits":[],"src":""},{"name":"긴자","region":"여의도","cuisine":"일식·스시","sub":"코스","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로2길 36 유화증권빌딩 지하1층","tel":"02-785-4200","pid":"8213572","kcat":"일식집","lat":37.523588,"lng":126.923828,"area":"동여의도·IFC","id":"k8213572","visits":[],"src":""},{"name":"이타마에","region":"여의도","cuisine":"이자카야·주점","sub":"점심정식·저녁코스","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 의사당대로 108 아일렉스상가 5층 502호","tel":"0507-1377-7037","pid":"15538124","kcat":"일식","lat":37.520488,"lng":126.923984,"area":"동여의도·IFC","id":"k15538124","visits":[],"src":""},{"name":"히또비또","region":"여의도","cuisine":"이자카야·주점","sub":"","room":"O","mood":[],"price":"","desc":"전망 좋음","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대방로 375 아일렉스타워 14층 1401호","tel":"02-783-0700","pid":"26862182","kcat":"일본식주점","lat":37.518937,"lng":126.930734,"area":"동여의도·IFC","id":"k26862182","visits":[],"src":""},{"name":"서궁","region":"여의도","cuisine":"중식","sub":"","room":"일부","mood":[],"price":"","desc":"허영만·블루리본 · 파티션","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로 86 롯데캐슬아이비 지하1층","tel":"","pid":"10500536","kcat":"중국요리","lat":37.520188,"lng":126.931734,"area":"동여의도·IFC","id":"k10500536","visits":[],"src":""},{"name":"싱카이 여의도점","region":"여의도","cuisine":"중식","sub":"코스","room":"O","mood":[],"price":"","desc":"LG트윈타워 동관 5층","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대로 128 LG트윈타워 동관 5층","tel":"02-3773-1220","pid":"17103452","kcat":"중국요리","lat":37.527888,"lng":126.929234,"area":"동여의도·IFC","id":"k17103452","visits":[],"src":""},{"name":"도원스타일 더현대서울점","region":"여의도","cuisine":"중식","sub":"코스","room":"O","mood":[],"price":"","desc":"예약 어려움, 더현대서울","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의대로 108 6층","tel":"02-3277-0653","pid":"78928541","kcat":"중국요리","lat":37.526637,"lng":126.927203,"area":"동여의도·IFC","id":"k78928541","visits":[],"src":""},{"name":"일일향 여의도점","region":"여의도","cuisine":"중식","sub":"","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 의사당대로 83 오투타워 2층","tel":"02-783-9311","pid":"1033345535","kcat":"중국요리","lat":37.523387,"lng":126.923484,"area":"동여의도·IFC","id":"k1033345535","visits":[],"src":""},{"name":"차이797 여의도점","region":"여의도","cuisine":"중식","sub":"","room":"O","mood":[],"price":"","desc":"21:00 라스트오더","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의나루로 50 한국교직원공제회관 지하1층 12호","tel":"02-785-7970","pid":"1874252635","kcat":"중국요리","lat":37.521838,"lng":126.925609,"area":"동여의도·IFC","id":"k1874252635","visits":[],"src":""},{"name":"모던눌랑 여의도점","region":"여의도","cuisine":"중식","sub":"코스","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국제금융로8길 31 SK증권빌딩 지하1층","tel":"02-6484-5980","pid":"261500890","kcat":"중국요리","lat":37.519813,"lng":126.928016,"area":"동여의도·IFC","id":"k261500890","visits":[],"src":""},{"name":"한류관","region":"여의도","cuisine":"한식·한정식","sub":"한식","room":"O","mood":[],"price":"3~5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로 750 지하1층","tel":"","pid":"8545925","kcat":"한식","lat":37.528288,"lng":126.916516,"area":"서여의도·국회","id":"k8545925","visits":[],"src":""},{"name":"대방골","region":"여의도","cuisine":"한식·한정식","sub":"한식","room":"O","mood":[],"price":"4~8만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로 800 여의도파라곤 지하1층","tel":"02-783-4999","pid":"8309073","kcat":"한정식","lat":37.530963,"lng":126.921141,"area":"서여의도·국회","id":"k8309073","visits":[],"src":""},{"name":"남도마루 여의도동점","region":"여의도","cuisine":"한식·한정식","sub":"한식","room":"O","mood":[],"price":"4~8만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 은행로 3 익스콘벤처타워 1층","tel":"02-761-9937","pid":"17519916","kcat":"회","lat":37.527513,"lng":126.919609,"area":"서여의도·국회","id":"k17519916","visits":[],"src":""},{"name":"가시리 여의도점","region":"여의도","cuisine":"한식·한정식","sub":"한식","room":"O","mood":[],"price":"3~6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로76길 16 켄싱턴호텔 별관 C동 3층","tel":"02-784-0533","pid":"7875137","kcat":"한식","lat":37.530263,"lng":126.921828,"area":"서여의도·국회","id":"k7875137","visits":[],"src":""},{"name":"가야한정식","region":"여의도","cuisine":"한식·한정식","sub":"한정식","room":"O","mood":[],"price":"3~6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로68길 23 정원빌딩 2층","tel":"","pid":"10117050","kcat":"한정식","lat":37.528513,"lng":126.920359,"area":"서여의도·국회","id":"k10117050","visits":[],"src":""},{"name":"민소한우 서여의도점","region":"여의도","cuisine":"소고기","sub":"한우","room":"O","mood":[],"price":"4~6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로68길 17 해운빌딩 지하1층","tel":"02-786-3365","pid":"21224540","kcat":"육류,고기","lat":37.528787,"lng":126.920078,"area":"서여의도·국회","id":"k21224540","visits":[],"src":""},{"name":"창고43 서여의도점","region":"여의도","cuisine":"소고기","sub":"한우","room":"O","mood":[],"price":"4~6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로 800 1층 101~103호","tel":"02-784-4003","pid":"391022836","kcat":"육류,고기","lat":37.530963,"lng":126.921141,"area":"서여의도·국회","id":"k391022836","visits":[],"src":""},{"name":"프라임한우","region":"여의도","cuisine":"소고기","sub":"한우","room":"O","mood":[],"price":"점심 추천 2~3만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 은행로 25 안원빌딩 지하1층","tel":"02-761-6325","pid":"24711688","kcat":"육류,고기","lat":37.528638,"lng":126.921422,"area":"서여의도·국회","id":"k24711688","visits":[],"src":""},{"name":"연타발 여의도점","region":"여의도","cuisine":"소고기","sub":"특양","room":"O","mood":[],"price":"4~5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로70길 18 1층","tel":"02-780-9238","pid":"1945392029","kcat":"곱창,막창","lat":37.528937,"lng":126.920328,"area":"서여의도·국회","id":"k1945392029","visits":[],"src":""},{"name":"달구지","region":"여의도","cuisine":"소고기","sub":"소·돼지","room":"O","mood":[],"price":"소 5.8만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로68길 7 지하1층 2호","tel":"02-782-8858","pid":"1024955908","kcat":"육류,고기","lat":37.529438,"lng":126.919453,"area":"서여의도·국회","id":"k1024955908","visits":[],"src":""},{"name":"천지명","region":"여의도","cuisine":"소고기","sub":"양고기","room":"O","mood":[],"price":"3~5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 은행로 3 익스콘벤처타워 2층 201~203호","tel":"02-780-8001","pid":"23255692","kcat":"양고기","lat":37.527513,"lng":126.919609,"area":"서여의도·국회","id":"k23255692","visits":[],"src":""},{"name":"버드나무","region":"여의도","cuisine":"한식·한정식","sub":"오리전골","room":"O","mood":[],"price":"4.8만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로70길 7 동아빌딩 지하1층","tel":"02-786-7891","pid":"7901071","kcat":"오리","lat":37.530163,"lng":126.919703,"area":"서여의도·국회","id":"k7901071","visits":[],"src":""},{"name":"이도식당","region":"여의도","cuisine":"소고기","sub":"샤브·돼지","room":"O","mood":[],"price":"","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로68길 11 지하1층","tel":"02-786-4166","pid":"8046743","kcat":"한식","lat":37.529188,"lng":126.919703,"area":"서여의도·국회","id":"k8046743","visits":[],"src":""},{"name":"사조회참치 여의광장점","region":"여의도","cuisine":"해산물·횟집","sub":"참치","room":"O","mood":[],"price":"3~6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로62길 9 산림비전센터 1층","tel":"02-783-8398","pid":"13324852","kcat":"회","lat":37.527513,"lng":126.916516,"area":"서여의도·국회","id":"k13324852","visits":[],"src":""},{"name":"삼도일식","region":"여의도","cuisine":"일식·스시","sub":"일식","room":"O","mood":[],"price":"3~8만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로 750 금산빌딩 지하 1층","tel":"02-783-4610","pid":"9123513","kcat":"일식집","lat":37.528288,"lng":126.916516,"area":"서여의도·국회","id":"k9123513","visits":[],"src":""},{"name":"회동","region":"여의도","cuisine":"해산물·횟집","sub":"회","room":"O","mood":[],"price":"3~5.5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로72길 21 지하1층","tel":"02-785-4877","pid":"1904311303","kcat":"회","lat":37.529313,"lng":126.921453,"area":"서여의도·국회","id":"k1904311303","visits":[],"src":""},{"name":"동해도일식 본점","region":"여의도","cuisine":"일식·스시","sub":"일식","room":"O","mood":[],"price":"5~7만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 은행로 25 안원빌딩 지하 1층","tel":"02-761-6350","pid":"26602766","kcat":"일식","lat":37.528638,"lng":126.921422,"area":"서여의도·국회","id":"k26602766","visits":[],"src":""},{"name":"화담","region":"여의도","cuisine":"일식·스시","sub":"일식","room":"O","mood":[],"price":"3.8~7만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로 800 여의도파라곤 지하1층","tel":"02-6166-3355","pid":"171248151","kcat":"일식","lat":37.530963,"lng":126.921141,"area":"서여의도·국회","id":"k171248151","visits":[],"src":""},{"name":"이즈미","region":"여의도","cuisine":"일식·스시","sub":"일식","room":"O","mood":[],"price":"4~7만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로72길 4 2층","tel":"02-761-1300","pid":"8486907","kcat":"일식","lat":37.530312,"lng":126.919953,"area":"서여의도·국회","id":"k8486907","visits":[],"src":""},{"name":"속초해물탕","region":"여의도","cuisine":"해산물·횟집","sub":"해물탕","room":"O","mood":[],"price":"4.9~5.5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로70길 7 동아빌딩 2층","tel":"02-780-8868","pid":"9139957","kcat":"해물,생선","lat":37.530163,"lng":126.919703,"area":"서여의도·국회","id":"k9139957","visits":[],"src":""},{"name":"차이나프로","region":"여의도","cuisine":"중식","sub":"코스","room":"O","mood":[],"price":"코스 3~5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로74길 20 1층","tel":"02-783-0150","pid":"8094130","kcat":"중국요리","lat":37.529612,"lng":126.921547,"area":"서여의도·국회","id":"k8094130","visits":[],"src":""},{"name":"호화대반점","region":"여의도","cuisine":"중식","sub":"","room":"?","mood":[],"price":"","desc":"이연복 셰프 동문","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로76길 18 오성빌딩 지하1층","tel":"02-783-4487","pid":"1595453319","kcat":"중국요리","lat":37.529988,"lng":126.922234,"area":"동여의도·IFC","id":"k1595453319","visits":[],"src":""},{"name":"백리향","region":"여의도","cuisine":"중식","sub":"코스","room":"O","mood":[],"price":"63빌딩 57층, 코스 6~22만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 63로 50 63빌딩 57층","tel":"02-789-5741","pid":"11891739","kcat":"중국요리","lat":37.519838,"lng":126.940078,"area":"동여의도·IFC","id":"k11891739","visits":[],"src":""},{"name":"백원","region":"여의도","cuisine":"중식","sub":"코스","room":"O","mood":[],"price":"CCMM빌딩 12층 전망, 코스 6~10만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 여의공원로 101 CCMM빌딩 12층","tel":"02-784-6161","pid":"9465773","kcat":"중국요리","lat":37.529263,"lng":126.924922,"area":"동여의도·IFC","id":"k9465773","visits":[],"src":""},{"name":"다원한정식","region":"여의도","cuisine":"한식·한정식","sub":"","room":"O","mood":[],"price":"3~6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 의사당대로 21 한국기업데이터빌딩 지하","tel":"02-780-1170","pid":"8217972","kcat":"한정식","lat":37.527788,"lng":126.919328,"area":"서여의도·국회","id":"k8217972","visits":[],"src":""},{"name":"황금복국 여의도점","region":"여의도","cuisine":"해산물·횟집","sub":"복국","room":"O","mood":[],"price":"복국정식 2.5만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로70길 7 2층","tel":"02-784-9655","pid":"27198400","kcat":"복어","lat":37.530163,"lng":126.919703,"area":"서여의도·국회","id":"k27198400","visits":[],"src":""},{"name":"화해당 여의도점","region":"여의도","cuisine":"해산물·횟집","sub":"간장게장","room":"?","mood":[],"price":"","desc":"미쉐린 2023","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로62길 15 1층 3호","tel":"02-785-4422","pid":"25148510","kcat":"게,대게","lat":37.527237,"lng":126.916797,"area":"서여의도·국회","id":"k25148510","visits":[],"src":""},{"name":"일미","region":"여의도","cuisine":"해산물·횟집","sub":"연포탕","room":"?","mood":[],"price":"연포탕 6만","desc":"","naver":"","status":"2023 리스트","addr":"서울 영등포구 국회대로62길 5","tel":"02-783-6559","pid":"18352442","kcat":"한식","lat":37.527788,"lng":126.916234,"area":"서여의도·국회","id":"k18352442","visits":[],"src":""}];</script>
+<script>
+{
+const MODE=window.__MODE; // 'artifact' | 'file'
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const REGIONS=['여의도','마포·공덕','강남·서초','용산·한남','홍대·합정·연남','종로·서대문','기타 지역'];
+const CUIS={'한식·한정식':'#c0392b','소고기':'#8e3b2f','돼지고기':'#e07a5f','일식·스시':'#2a6fdb','이자카야·주점':'#6c4ab6','중식':'#d4a017','양식':'#16a085','해산물·횟집':'#1f8fb3','장어·보양':'#5d7b2a','훠궈':'#b8336a','호텔·뷔페':'#555f6d','바·펍':'#7d6b55'};
+const MOODS=['격식·접대','프라이빗','회식·단체','캐주얼','모던·세련','전통','바·카운터','전망','보양','시끌벅적'];
+const JUMPS=[['여의도',[37.5265,126.9255],15],['마포·공덕',[37.5410,126.9480],15],['강남·서초',[37.5005,127.0230],14],['용산·한남',[37.5335,126.9850],14],['홍대·합정',[37.5520,126.9180],14],['전체',null,12]];
+const STATIONS=[['여의도역',37.5216,126.9243],['여의나루역',37.5271,126.9329],['국회의사당역',37.5281,126.9178],['샛강역',37.5167,126.9289],['마포역',37.5400,126.9455],['공덕역',37.5443,126.9516],['애오개역',37.5536,126.9567],['대흥역',37.5477,126.9423],['광흥창역',37.5476,126.9318],['합정역',37.5496,126.9139],['상수역',37.5477,126.9229],['홍대입구역',37.5572,126.9245],['충정로역',37.5600,126.9636],['경복궁역',37.5758,126.9735],['삼각지역',37.5347,126.9731],['신용산역',37.5292,126.9677],['이촌역',37.5222,126.9744],['한남역',37.5293,127.0090],['신사역',37.5164,127.0203],['압구정역',37.5271,127.0284],['신논현역',37.5045,127.0250],['강남역',37.4979,127.0276],['교대역',37.4934,127.0141],['역삼역',37.5006,127.0364],['고속터미널역',37.5049,127.0049],['노량진역',37.5139,126.9426]];
+let BASE=[],ADDED=[],NOTES=[],db=null,usr=null,profiles={};
+const st={q:'',region:new Set(),cuisine:new Set(),mood:new Set(),room:false,visited:false,hideOld:false,sort:'rec',sel:null};
+const all=()=>BASE.concat(ADDED);
+const lastVisit=p=>(p.visits&&p.visits.length)?p.visits.map(v=>v.d).sort().slice(-1)[0]:'';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+
+// ---------- map ----------
+const map=L.map('map',{zoomControl:true,minZoom:11,maxZoom:18,attributionControl:MODE==='file',preferCanvas:false}).setView([37.531,126.935],14);
+map.zoomControl.setPosition('bottomleft');
+const labels=L.layerGroup().addTo(map),dongLbl=L.layerGroup(),guLbl=L.layerGroup(),stLbl=L.layerGroup();
+function drawBase(bm){
+  if(MODE==='file'){
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
+    return;
+  }
+  const th=document.documentElement.dataset.theme;const dk=th==='dark'||(th!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);const PAL=dk?{'--land':'#1d2128','--dong':'#2b3039','--gu':'#4b5260','--water':'#2d4a63'}:{'--land':'#f4f2ed','--dong':'#e3ded4','--gu':'#bdb4a3','--water':'#a9d2ee'};const c=v=>PAL[v];
+  const rw=z=>({11:3,12:5,13:8,14:13,15:22,16:36,17:60,18:100})[z]||13;
+  const dong=bm.features.filter(f=>f.properties.k==='dong'),gu=bm.features.filter(f=>f.properties.k==='gu'),riv=bm.features.filter(f=>f.properties.k==='river'||f.properties.k==='sat');
+  L.geoJSON({type:'FeatureCollection',features:dong},{interactive:false,style:{color:c('--dong'),weight:.8,fillColor:c('--land'),fillOpacity:1}}).addTo(map);
+  L.geoJSON({type:'FeatureCollection',features:gu},{interactive:false,style:{color:c('--gu'),weight:1.6,dashArray:'6 4',fill:false}}).addTo(map);
+  const rl=L.geoJSON({type:'FeatureCollection',features:riv},{interactive:false,style:f=>({color:c('--water'),weight:f.properties.k==='sat'?rw(map.getZoom())*.35:rw(map.getZoom()),lineCap:'round',lineJoin:'round',opacity:.95})}).addTo(map);
+  map.on('zoomend',()=>rl.setStyle(f=>({weight:f.properties.k==='sat'?rw(map.getZoom())*.35:rw(map.getZoom()),opacity:map.getZoom()>=16?0:.95})));
+  const cap=L.control({position:'bottomleft'});cap.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='font-size:11.5px;color:#7a7f88;background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px';d.textContent='약도입니다 · 정확한 위치는 네이버/카카오 링크';return d};cap.addTo(map);
+  dong.forEach(f=>{const [la,lo]=f.properties.c;L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="dlbl">'+esc(f.properties.n)+'</span>',iconSize:[0,0]})}).addTo(dongLbl)});
+  gu.forEach(f=>{const ctr=L.geoJSON(f).getBounds().getCenter();L.marker(ctr,{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="glbl">'+esc(f.properties.n)+'</span>',iconSize:[0,0]})}).addTo(guLbl)});
+  [[37.5335,126.9425],[37.5155,126.9980],[37.5470,126.8890]].forEach(p=>L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="rlbl">한 강</span>',iconSize:[0,0]})}).addTo(labels));
+  const zl=()=>{const z=map.getZoom();z>=15?map.addLayer(dongLbl):map.removeLayer(dongLbl);z<=13?map.addLayer(guLbl):map.removeLayer(guLbl)};map.on('zoomend',zl);zl();
+}
+STATIONS.forEach(([n,la,lo])=>{L.circleMarker([la,lo],{radius:4,color:'#2b3a55',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(stLbl);L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'<span class="slbl" style="margin-left:7px;position:relative;top:-8px">'+n+'</span>',iconSize:[0,0]})}).addTo(stLbl)});
+map.on('zoomend',()=>{map.getZoom()>=14?map.addLayer(stLbl):map.removeLayer(stLbl)});map.addLayer(stLbl);
+const pins=L.layerGroup().addTo(map);let pinById={};
+function pinStyle(p,sel){const col=CUIS[p.cuisine]||'#666';const v=p.visits&&p.visits.length;return{radius:sel?11:(v?8:6),color:sel?'#03a94d':(v?'#1c2430':'#fff'),weight:sel?3:(v?2.5:1.5),fillColor:col,fillOpacity:p.status==='2023 리스트'?.55:.95}}
+
+// ---------- filters ----------
+function chip(lbl,on,fn,dot){const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',on);b.innerHTML=(dot?'<i style="background:'+dot+'"></i>':'')+esc(lbl);b.onclick=()=>{fn();render()};return b}
+function toggle(set,v){set.has(v)?set.delete(v):set.add(v)}
+function drawFilters(){
+  const fr=$('#fRegion');fr.replaceChildren(chip('전체',st.region.size===0,()=>st.region.clear()),...REGIONS.filter(r=>all().some(p=>p.region===r)).map(r=>chip(r,st.region.has(r),()=>toggle(st.region,r))));
+  const fc=$('#fCuisine');fc.replaceChildren(...Object.keys(CUIS).filter(k=>all().some(p=>p.cuisine===k)).map(k=>chip(k,st.cuisine.has(k),()=>toggle(st.cuisine,k),CUIS[k])));
+  $('#fCond').replaceChildren(chip('룸 있음',st.room,()=>st.room=!st.room),chip('2023 리스트 숨기기',st.hideOld,()=>st.hideOld=!st.hideOld));
+  $('#fMood').replaceChildren(...MOODS.map(m=>chip(m,st.mood.has(m),()=>toggle(st.mood,m))));
+}
+function match(p){
+  if(st.region.size&&!st.region.has(p.region))return false;
+  if(st.cuisine.size&&!st.cuisine.has(p.cuisine))return false;
+  if(st.room&&p.room!=='O')return false;
+  if(st.visited&&!(p.visits&&p.visits.length))return false;
+  if(st.hideOld&&p.status==='2023 리스트')return false;
+  if(st.mood.size&&![...st.mood].some(m=>(p.mood||[]).includes(m)))return false;
+  if(st.q){const t=[p.name,p.cuisine,p.sub,p.desc,p.addr,p.area,p.region,p.kcat,(p.mood||[]).join(' '),p.price,p.note].join(' ').toLowerCase();if(!st.q.toLowerCase().split(/\s+/).every(w=>t.includes(w)))return false}
+  return true;
+}
+function score(p){return (p.visits?p.visits.length*10:0)+(p.room==='O'?3:0)+(p.desc?2:0)+((p.mood||[]).length)+(p.status==='2023 리스트'?-6:0)+(p.added?4:0)}
+function sorted(arr){const a=arr.slice();if(st.sort==='name')a.sort((x,y)=>x.name.localeCompare(y.name,'ko'));else if(st.sort==='visit')a.sort((x,y)=>lastVisit(y).localeCompare(lastVisit(x))||score(y)-score(x));else a.sort((x,y)=>score(y)-score(x)||x.name.localeCompare(y.name,'ko'));return a}
+function tags(p){let h='';if(p.visits&&p.visits.length)h+='<span class="tag visit">방문 '+p.visits.length+'회</span>';if(p.room==='O')h+='<span class="tag room">룸</span>';else if(p.room==='일부')h+='<span class="tag room">파티션</span>';if(p.status==='2023 리스트')h+='<span class="tag old">2023 리스트·재확인</span>';if(p.added)h+='<span class="tag">팀 추가</span>';if(p.lat==null)h+='<span class="tag nopin">위치 미확인</span>';(p.mood||[]).slice(0,3).forEach(m=>h+='<span class="tag">'+esc(m)+'</span>');return h}
+function render(){
+  drawFilters();
+  const L1=sorted(all().filter(match));
+  $('#count').textContent='총 '+L1.length+'곳'+(L1.length!==all().length?' / 전체 '+all().length+'곳':'');
+  const list=$('#list');
+  list.innerHTML=L1.length?L1.map(p=>'<div class="card'+(st.sel===p.id?' on':'')+'" tabindex="0" data-id="'+esc(p.id)+'"><div class="nm">'+esc(p.name)+' <span class="ct">'+esc(p.cuisine)+(p.sub?' · '+esc(p.sub):'')+' · '+esc(p.area||p.region)+'</span></div>'+(p.desc?'<div class="ds">'+esc(p.desc)+'</div>':'')+'<div class="tg">'+tags(p)+'</div></div>').join(''):'<div class="empty">조건에 맞는 식당이 없습니다.<br>필터를 줄여 보세요.</div>';
+  pins.clearLayers();pinById={};
+  L1.forEach(p=>{if(p.lat==null)return;const m=L.circleMarker([p.lat,p.lng],pinStyle(p,st.sel===p.id)).bindTooltip(p.name,{className:'pt',direction:'top',offset:[0,-6]}).on('click',()=>select(p.id,false));m.addTo(pins);pinById[p.id]=m});
+  if(st.sel&&pinById[st.sel])pinById[st.sel].bringToFront();
+}
+$('#list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)select(c.dataset.id,true)});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.card');if(c)select(c.dataset.id,true)}});
+$('#q').addEventListener('input',e=>{st.q=e.target.value.trim();render()});
+$('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
+
+// ---------- detail ----------
+function select(id,fly){
+  st.sel=id;const p=all().find(x=>x.id===id);if(!p)return;render();
+  if(fly&&p.lat!=null){const z=Math.max(map.getZoom(),16);const wide=innerWidth>820;const pt=map.project([p.lat,p.lng],z).add([wide?190:0,wide?0:0]);map.flyTo(map.unproject(pt,z),z,{duration:.5})}
+  const nv=safeUrl(p.naver)||('https://map.naver.com/p/search/'+encodeURIComponent(p.name));
+  const kk=p.pid?'https://place.map.kakao.com/'+encodeURIComponent(p.pid):('https://map.kakao.com/?q='+encodeURIComponent(p.name));
+  const vs=(p.visits||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));
+  const notes=NOTES.filter(n=>n.pid===p.id).sort((a,b)=>(b.at||0)-(a.at||0));
+  const room={O:'있음',X:'없음',일부:'파티션','?':'미확인'}[p.room]||'미확인';
+  $('#detail').innerHTML='<div class="hd"><button class="x" type="button" aria-label="닫기">×</button><h2>'+esc(p.name)+'</h2><div style="font-size:14px;color:var(--sub)">'+esc(p.cuisine)+(p.sub?' · '+esc(p.sub):'')+' · '+esc(p.area||p.region)+'</div><div class="tg" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">'+tags(p)+'</div></div>'+
+   '<div class="bd">'+(p.desc?'<p class="lead">'+esc(p.desc)+'</p>':'')+
+   '<dl><dt>룸</dt><dd>'+room+'</dd>'+(p.price?'<dt>가격대</dt><dd>'+esc(p.price)+'</dd>':'')+(p.mood&&p.mood.length?'<dt>분위기</dt><dd>'+p.mood.map(esc).join(', ')+'</dd>':'')+
+   (p.addr?'<dt>주소</dt><dd>'+esc(p.addr)+'</dd>':'')+(p.tel?'<dt>전화</dt><dd>'+esc(p.tel)+'</dd>':'')+(p.note?'<dt>참고</dt><dd>'+esc(p.note)+'</dd>':'')+'</dl>'+
+   '<div class="links"><a class="nv" href="'+esc(nv)+'" target="_blank" rel="noopener">네이버 지도</a><a class="kk" href="'+esc(kk)+'" target="_blank" rel="noopener">카카오맵</a></div>'+
+   (vs.length?'<h3>방문 이력</h3><ul class="vlist">'+vs.map(v=>'<li><span>'+esc(v.d)+'</span><span>'+esc(v.t)+'</span></li>').join('')+'</ul>':'')+
+   (MODE==='artifact'?'<h3>메모·방문 기록</h3><ul class="vlist" id="noteList">'+(notes.length?notes.map(n=>'<li><span>'+esc(n.day||'')+'</span><span>'+esc(n.text)+(n.by?' <span style="color:var(--faint)">— '+esc((profiles[n.by]&&profiles[n.by].name)||'')+'</span>':'')+'</span></li>').join(''):'<li><span style="color:var(--faint)">아직 메모가 없습니다</span></li>')+'</ul>'+
+    (db?'<form class="note-form" id="noteForm"><input name="t" maxlength="200" placeholder="예: 12/3 만찬, 룸 2번 조용함 — 재방문 추천" aria-label="메모"><button class="btn pri" type="submit">기록</button></form>':''):'')+
+   '</div>';
+  $('#detail').classList.add('show');
+  $('#detail .x').onclick=()=>{$('#detail').classList.remove('show');st.sel=null;render()};
+  const nf=$('#noteForm');if(nf)nf.onsubmit=async e=>{e.preventDefault();const t=nf.t.value.trim();if(!t)return;try{const me=usr?await usr.id():'';const d=new Date();const day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');await db.collection('notes').doc('n'+Date.now()).set({pid:p.id,text:t,day,at:Date.now(),by:me||''});nf.t.value='';toast('기록했습니다')}catch(err){toast('저장 권한이 없거나 실패했습니다')}};
+  if(usr){const ids=[...new Set(notes.map(n=>n.by).filter(Boolean))].filter(i=>!profiles[i]);if(ids.length)usr.profiles(ids).then(ps=>{Object.assign(profiles,ps);if(st.sel===p.id&&ids.length)select(p.id,false)}).catch(()=>{})}
+}
+
+// ---------- jump & legend ----------
+$('#jump').replaceChildren(...JUMPS.map(([n,c,z])=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=n;b.onclick=()=>{if(c)map.flyTo(c,z,{duration:.6});else{const pts=all().filter(p=>p.lat!=null&&p.lat>37.4&&p.lat<37.7).map(p=>[p.lat,p.lng]);map.fitBounds(pts,{padding:[30,30]})}};return b}));
+$('#legend').innerHTML=Object.entries(CUIS).map(([k,v])=>'<span><i style="background:'+v+'"></i>'+k+'</span>').join('');
+
+// ---------- add (artifact only) ----------
+let pickMode=false,pickLL=null,pickMarker=null;
+function setupAdd(){
+  $('#addBtn').hidden=false;
+  $('#aRegion').innerHTML=REGIONS.map(r=>'<option>'+r+'</option>').join('');
+  $('#aCuisine').innerHTML=Object.keys(CUIS).map(r=>'<option>'+r+'</option>').join('');
+  $('#addBtn').onclick=()=>{$('#modal').classList.add('show');$('#addForm').name.focus()};
+  $('#cancelBtn').onclick=()=>{$('#modal').classList.remove('show');pickLL=null;if(pickMarker){map.removeLayer(pickMarker);pickMarker=null}$('#pickTxt').textContent='위치 미지정'};
+  $('#pickBtn').onclick=()=>{pickMode=true;$('#modal').classList.remove('show');$('#pickhint').style.display='block'};
+  map.on('click',e=>{if(!pickMode)return;pickMode=false;pickLL=e.latlng;$('#pickhint').style.display='none';if(pickMarker)map.removeLayer(pickMarker);pickMarker=L.circleMarker(pickLL,{radius:10,color:'#03a94d',weight:3,fillOpacity:.3}).addTo(map);$('#pickTxt').textContent='위치 지정됨 ('+pickLL.lat.toFixed(4)+', '+pickLL.lng.toFixed(4)+')';$('#modal').classList.add('show')});
+  $('#addForm').onsubmit=async e=>{e.preventDefault();const f=e.target;const rec={name:f.name.value.trim(),region:f.region.value,cuisine:f.cuisine.value,room:f.room.value,price:f.price.value.trim(),mood:f.mood.value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,6),desc:f.desc.value.trim(),addr:f.addr.value.trim(),naver:safeUrl(f.naver.value.trim()),at:Date.now()};
+    if(!rec.name)return;if(pickLL){rec.lat=+pickLL.lat.toFixed(6);rec.lng=+pickLL.lng.toFixed(6)}
+    try{rec.by=usr?await usr.id():'';await db.collection('places').doc('u'+Date.now()).set(rec);f.reset();pickLL=null;if(pickMarker){map.removeLayer(pickMarker);pickMarker=null}$('#pickTxt').textContent='위치 미지정';$('#modal').classList.remove('show');toast('추가했습니다')}catch(err){toast('저장 권한이 없거나 실패했습니다')}};
+}
+function normAdded(id,d){return{id,name:String(d.name||''),region:REGIONS.includes(d.region)?d.region:'기타 지역',area:d.region,cuisine:CUIS[d.cuisine]?d.cuisine:'한식·한정식',sub:'',room:['O','X','?'].includes(d.room)?d.room:'?',mood:Array.isArray(d.mood)?d.mood.map(String):[],price:String(d.price||''),desc:String(d.desc||''),addr:String(d.addr||''),naver:safeUrl(d.naver),lat:typeof d.lat==='number'?d.lat:null,lng:typeof d.lng==='number'?d.lng:null,visits:[],src:'팀 추가'+(d.at?' · '+new Date(d.at).toISOString().slice(0,10):''),status:'리서치',added:true}}
+async function connect(){
+  if(!window.claude||!claude.use)return;
+  try{db=await claude.use('db');usr=await claude.use('user')}catch(e){db=null}
+  if(!db)return;
+  setupAdd();
+  db.collection('places').onSnapshot(s=>{ADDED=s.docs.map(d=>normAdded(d.id,d.data()));render()},()=>{});
+  db.collection('notes').onSnapshot(s=>{NOTES=s.docs.map(d=>{const x=d.data();return{pid:String(x.pid||''),text:String(x.text||''),day:String(x.day||''),at:+x.at||0,by:String(x.by||'')}});if(st.sel)select(st.sel,false)},()=>{});
+}
+
+// ---------- boot ----------
+async function boot(){
+  let bm=null;
+  if(MODE==='file'){BASE=window.__PLACES}
+  else{const [a,b]=await Promise.all([fetch('places.json').then(r=>r.json()),fetch('basemap.json').then(r=>r.json())]);BASE=a;bm=b}
+  BASE.forEach(p=>{if(p.lat===undefined)p.lat=null});
+  drawBase(bm);
+  const v=BASE.filter(p=>p.visits&&p.visits.length).length;
+  $('#meta').textContent='지역·음식 종류·룸 여부로 찾는 식사 장소 '+BASE.length+'곳 · 기준일 '+window.__ASOF;
+  render();
+  if(MODE==='artifact')connect();
+}
+boot().catch(e=>{$('#list').innerHTML='<div class="empty">데이터를 불러오지 못했습니다. 새로고침해 주세요.</div>'});
+}
+</script>
+</body>
+</html>
