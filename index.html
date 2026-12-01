@@ -867,7 +867,7 @@ function toggle(set,v){set.has(v)?set.delete(v):set.add(v)}
 function drawFilters(){
   const fr=$('#fRegion');fr.replaceChildren(chip('전체',st.region.size===0,()=>st.region.clear()),...REGIONS.filter(r=>all().some(p=>p.region===r)).map(r=>chip(r,st.region.has(r),()=>toggle(st.region,r))));
   const fc=$('#fCuisine');fc.replaceChildren(...Object.keys(CUIS).filter(k=>all().some(p=>p.cuisine===k)).map(k=>chip(k,st.cuisine.has(k),()=>toggle(st.cuisine,k),CUIS[k])));
-  $('#fCond').replaceChildren(chip('룸 있음',st.room,()=>st.room=!st.room),chip('2023 리스트 숨기기',st.hideOld,()=>st.hideOld=!st.hideOld));
+  $('#fCond').replaceChildren(chip('룸 있음',st.room,()=>st.room=!st.room),chip('기존 리스트 숨기기',st.hideOld,()=>st.hideOld=!st.hideOld));
   $('#fMood').replaceChildren(...MOODS.map(m=>chip(m,st.mood.has(m),()=>toggle(st.mood,m))));
 }
 function match(p){
@@ -882,7 +882,7 @@ function match(p){
 }
 function score(p){return (p.visits?p.visits.length*10:0)+(p.room==='O'?3:0)+(p.desc?2:0)+((p.mood||[]).length)+(p.status==='2023 리스트'?-6:0)+(p.added?4:0)}
 function sorted(arr){const a=arr.slice();if(st.sort==='name')a.sort((x,y)=>x.name.localeCompare(y.name,'ko'));else if(st.sort==='visit')a.sort((x,y)=>lastVisit(y).localeCompare(lastVisit(x))||score(y)-score(x));else a.sort((x,y)=>score(y)-score(x)||x.name.localeCompare(y.name,'ko'));return a}
-function tags(p){let h='';if(p.visits&&p.visits.length)h+='<span class="tag visit">방문 '+p.visits.length+'회</span>';if(p.room==='O')h+='<span class="tag room">룸</span>';else if(p.room==='일부')h+='<span class="tag room">파티션</span>';if(p.status==='2023 리스트')h+='<span class="tag old">2023 리스트·재확인</span>';if(p.added)h+='<span class="tag">팀 추가</span>';if(p.lat==null)h+='<span class="tag nopin">위치 미확인</span>';(p.mood||[]).slice(0,3).forEach(m=>h+='<span class="tag">'+esc(m)+'</span>');return h}
+function tags(p){let h='';if(p.visits&&p.visits.length)h+='<span class="tag visit">방문 '+p.visits.length+'회</span>';if(p.room==='O')h+='<span class="tag room">룸</span>';else if(p.room==='일부')h+='<span class="tag room">파티션</span>';if(p.status==='2023 리스트')h+='<span class="tag old">기존 리스트</span>';if(p.added)h+='<span class="tag">팀 추가</span>';if(p.lat==null)h+='<span class="tag nopin">위치 미확인</span>';(p.mood||[]).slice(0,3).forEach(m=>h+='<span class="tag">'+esc(m)+'</span>');return h}
 function render(){
   drawFilters();
   const L1=sorted(all().filter(match));
